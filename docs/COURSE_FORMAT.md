@@ -10,6 +10,12 @@ title: Real-Time Systems
 description: One line shown on the course card.
 goal: What you can do when every node is green.
 
+deadlines:                       # optional; "have these done by this date"
+  - id: fixed-priority-done      # kebab-case, unique in the course
+    title: Fixed-priority done
+    date: 2027-01-08             # YYYY-MM-DD
+    nodes: [exercises-fixed-priority]  # targets; their prerequisites are included automatically
+
 modules:                         # optional colour groups shown in the legend
   - id: foundations
     title: Foundations
@@ -47,6 +53,27 @@ nodes:
   `text`, `minutes`, `url`, order, or adding new tasks is always safe. Adding a task
   to a completed node makes it incomplete again (intended: there is new work).
 
+## Deadlines and the daily plan
+
+- A deadline's **scope** is its target nodes plus everything they (transitively)
+  require. List only the targets.
+- `schedule.yaml` (repo root) says how many minutes you can study each weekday,
+  plus per-date exceptions (`overrides: {"2026-12-24": 0}` = day off).
+- The plan handles deadlines from all courses earliest-first with one shared daily
+  budget, queues the unfinished tasks in prerequisite order, and fills each day up
+  to its budget (a day may run 15 minutes over rather than leave a task half done;
+  a task longer than a whole day is split into parts). An `anyOf` counts as its
+  cheapest option; a task without `minutes` counts as 30.
+- It is recomputed from current progress every time, so missed work rolls forward.
+  Today's budget is reduced by the tasks you already checked off today.
+
+## Editing in the app
+
+With `npm run dev`, the app's Edit mode, Deadlines panel and Plan page save
+straight into `courses/*.yaml` and `schedule.yaml` through the dev server (only
+those files, and only if they validate). The app writes the canonical layout shown
+above, so YAML comments in a course file are dropped on the first save from the app.
+
 ## Hard rules (validator errors)
 
 - ids are kebab-case; course id equals the file name.
@@ -54,6 +81,7 @@ nodes:
 - every `requires` points at an existing node; no cycles; at least one start node.
 - every node has at least one task; every `anyOf` has at least two options.
 - `kind` and `type` come from the lists above; `minutes` is a positive number.
+- deadline dates are YYYY-MM-DD and every deadline node exists.
 
 ## Soft rules (validator warnings)
 

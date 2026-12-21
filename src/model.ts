@@ -1,6 +1,6 @@
 // Course data model, parsing, validation and progress logic.
 // Shared by the web app and by `npm run validate`, so the rules live in one place.
-import { parse as parseYaml } from 'yaml';
+import { Document, YAMLMap, YAMLSeq, parse as parseYaml } from 'yaml';
 
 export const TASK_KINDS = ['read', 'watch', 'exercise', 'practice', 'build', 'reflect', 'quiz'] as const;
 export type TaskKind = (typeof TASK_KINDS)[number];
@@ -41,12 +41,22 @@ export interface Module {
   color?: string;
 }
 
+/** "Have these nodes (and everything they need) done by this date." */
+export interface Deadline {
+  id: string;
+  title: string;
+  /** YYYY-MM-DD */
+  date: string;
+  nodes: string[];
+}
+
 export interface Course {
   id: string;
   title: string;
   description?: string;
   goal?: string;
   modules: Module[];
+  deadlines: Deadline[];
   nodes: CourseNode[];
 }
 
@@ -63,7 +73,8 @@ export interface Issue {
   message: string;
 }
 
-const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const NODE_KEYS = new Set(['id', 'title', 'type', 'module', 'requires', 'why', 'tasks']);
 
 /** Parse YAML text into a Course and report problems. Never throws. */
@@ -92,6 +103,7 @@ export function parseCourse(text: string, source = 'course'): { course: Course |
     description: str(raw.description),
     goal: str(raw.goal),
     modules: [],
+    deadlines: [],
     nodes: [],
   };
   if (!ID_RE.test(course.id)) err(source, `course id "${course.id}" must be kebab-case`);
@@ -184,6 +196,26 @@ export function parseCourse(text: string, source = 'course'): { course: Course |
     }
   }
 
+  const deadlineIds = new Set<string>();
+  for (const [i, d] of (Array.isArray(raw.deadlines) ? raw.deadlines : []).entries()) {
+    const where = `${source} deadlines[${i}]`;
+    const date = d?.date instanceof Date ? d.date.toISOString().slice(0, 10) : str(d?.date) ?? '';
+    const dl: Deadline = {
+      id: str(d?.id) ?? '',
+      title: str(d?.title) ?? '',
+      date,
+      nodes: Array.isArray(d?.nodes) ? d.nodes.map(String) : [],
+    };
+    if (!ID_RE.test(dl.id)) err(where, `deadline id "${dl.id}" must be kebab-case`);
+    else if (deadlineIds.has(dl.id)) err(where, `duplicate deadline id "${dl.id}"`);
+    deadlineIds.add(dl.id);
+    if (!dl.title) err(where, 'deadline needs a title');
+    if (!DATE_RE.test(dl.date)) err(where, `date "${dl.date}" must look like 2027-01-31`);
+    if (dl.nodes.length === 0) err(where, 'deadline needs at least one node');
+    for (const id of dl.nodes) if (!nodeIds.has(id)) err(where, `unknown node "${id}"`);
+    course.deadlines.push(dl);
+  }
+
   const cycle = findCycle(course.nodes);
   if (cycle) err(source, `prerequisite cycle: ${cycle.join(' -> ')}`);
 
@@ -193,7 +225,7 @@ export function parseCourse(text: string, source = 'course'): { course: Course |
   return { course: issues.some((i) => i.level === 'error') ? null : course, issues };
 }
 
-function findCycle(nodes: CourseNode[]): string[] | null {
+export function findCycle(nodes: CourseNode[]): string[] | null {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const state = new Map<string, 'visiting' | 'done'>();
   const stack: string[] = [];
@@ -257,4 +289,68 @@ export function minutesRemaining(node: CourseNode, progress: Progress): number {
     else sum += item.minutes ?? 0;
   }
   return sum;
+}
+
+// ---------------------------------------------------------------- writing
+
+const clean = <T extends object>(o: T): Partial<T> =>
+  Object.fromEntries(
+    Object.entries(o).filter(([, v]) => v !== undefined && v !== '' && !(Array.isArray(v) && v.length === 0)),
+  ) as Partial<T>;
+
+/** Serialize a course back to YAML in the canonical layout (used by edit mode). */
+export function courseToYaml(course: Course): string {
+  const task = (t: Task) => clean({ id: t.id, text: t.text, kind: t.kind, minutes: t.minutes, url: t.url });
+  const doc = new Document(
+    clean({
+      id: course.id,
+      title: course.title,
+      description: course.description,
+      goal: course.goal,
+      modules: course.modules.map((m) => clean({ id: m.id, title: m.title, color: m.color })),
+      deadlines: course.deadlines.map((d) => ({ id: d.id, title: d.title, date: d.date, nodes: d.nodes })),
+      nodes: course.nodes.map((n) =>
+        clean({
+          id: n.id,
+          title: n.title,
+          type: n.type === 'concept' ? undefined : n.type,
+          module: n.module,
+          requires: n.requires,
+          why: n.why,
+          tasks: n.tasks.map((i) => (isGroup(i) ? clean({ label: i.label, anyOf: i.anyOf.map(task) }) : task(i))),
+        }),
+      ),
+    }),
+  );
+  // Short id lists read better inline: requires: [a, b]
+  const flow = (seq: unknown) => {
+    if (seq instanceof YAMLSeq) seq.flow = true;
+  };
+  const nodes = doc.get('nodes', true);
+  if (nodes instanceof YAMLSeq) {
+    for (const [i, item] of nodes.items.entries()) {
+      if (!(item instanceof YAMLMap)) continue;
+      if (i > 0) item.spaceBefore = true;
+      flow(item.get('requires', true));
+    }
+  }
+  const deadlines = doc.get('deadlines', true);
+  if (deadlines instanceof YAMLSeq) for (const d of deadlines.items) if (d instanceof YAMLMap) flow(d.get('nodes', true));
+  return doc.toString({ lineWidth: 0, flowCollectionPadding: false });
+}
+
+/** kebab-case id from free text, unique against `taken`. */
+export function makeId(text: string, taken: Set<string>, fallback = 'item'): string {
+  const base =
+    text
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .split('-')
+      .slice(0, 5)
+      .join('-') || fallback;
+  let id = base;
+  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+  return id;
 }

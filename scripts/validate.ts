@@ -1,9 +1,10 @@
 // Checks every course in courses/ against the format and the style guide's hard rules.
 // Usage: npm run validate            (all courses)
 //        npm run validate -- <file>  (one course)
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { parseCourse } from '../src/model';
+import { parseSchedule } from '../src/schedule';
 
 const dir = join(import.meta.dirname, '..', 'courses');
 const args = process.argv.slice(2);
@@ -26,4 +27,11 @@ for (const file of files) {
   for (const i of issues) console.log(`     ${i.level === 'error' ? 'error' : 'warn '} ${i.where}: ${i.message}`);
 }
 if (files.length === 0) console.log('no courses found in courses/');
+const schedule = join(import.meta.dirname, '..', 'schedule.yaml');
+if (!args.length && existsSync(schedule)) {
+  const { issues } = parseSchedule(readFileSync(schedule, 'utf8'));
+  errors += issues.length;
+  console.log(`${issues.length ? 'FAIL' : 'ok  '} schedule.yaml`);
+  for (const i of issues) console.log(`     error ${i.where}: ${i.message}`);
+}
 process.exit(errors ? 1 : 0);

@@ -1,0 +1,12 @@
+# How many minutes you can study, used to spread deadline work over the days.
+# Edit here or on the Plan page in the app.
+
+weekly:
+  mon: 60
+  tue: 60
+  wed: 60
+  thu: 60
+  fri: 60
+  sat: 120
+  sun: 0
+overrides: {}

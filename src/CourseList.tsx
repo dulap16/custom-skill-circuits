@@ -1,9 +1,67 @@
 import { useRef } from 'react';
-import { loadedCourses } from './courses';
-import { computeStatuses } from './model';
-import { exportAll, importAll, loadProgress } from './storage';
+import { canEdit, saveFile } from './api';
+import { openInEditMode } from './CourseView';
+import { computeStatuses, courseToYaml, makeId, type Course } from './model';
+import { DayAgenda, usePlan } from './PlanPage';
+import { fmtMinutes } from './schedule';
+import { putCourse, useStore } from './store';
+import { exportAll, importAll } from './storage';
+
+async function createCourse(existing: Set<string>) {
+  const title = prompt('Name of the new course')?.trim();
+  if (!title) return;
+  const id = makeId(title, existing, 'course');
+  const course: Course = {
+    id,
+    title,
+    modules: [],
+    deadlines: [],
+    nodes: [
+      {
+        id: 'start',
+        title: 'Start here',
+        type: 'concept',
+        requires: [],
+        why: 'Replace this with why the first step matters.',
+        tasks: [{ id: 'first-task', text: 'Describe the first thing to do', kind: 'read', minutes: 30 }],
+      },
+    ],
+  };
+  try {
+    await saveFile(`courses/${id}.yaml`, courseToYaml(course), { create: true });
+    putCourse(course);
+    openInEditMode(id);
+    location.hash = `#/c/${id}`;
+  } catch (e) {
+    alert((e as Error).message);
+  }
+}
+
+function TodayCard() {
+  const { plan } = usePlan();
+  const day = plan.days[0];
+  const doneMin = day.done.reduce((s, e) => s + e.minutes, 0);
+  const total = doneMin + day.planned;
+  if (plan.deadlines.length === 0) return null;
+  return (
+    <section className="today-card">
+      <div className="today-head">
+        <h2>Today</h2>
+        <span className="muted small">
+          {day.budget === 0 && day.items.length === 0 ? 'day off' : `${fmtMinutes(doneMin)} of ${fmtMinutes(Math.max(total, day.budget))} done`}
+        </span>
+        <a href="#/plan">Full plan →</a>
+      </div>
+      <div className="bar">
+        <div style={{ width: `${total ? (doneMin / total) * 100 : 0}%` }} />
+      </div>
+      <DayAgenda day={day} />
+    </section>
+  );
+}
 
 export function CourseList() {
+  const store = useStore();
   const fileInput = useRef<HTMLInputElement>(null);
 
   const download = () => {
@@ -23,11 +81,17 @@ export function CourseList() {
     }
   };
 
+  const ids = new Set(store.courses.flatMap((c) => (c.course ? [c.course.id] : [])));
+
   return (
     <div className="list-page">
       <header className="list-header">
         <h1>Skill Circuits</h1>
         <div className="list-actions">
+          <a className="button" href="#/plan">
+            Plan
+          </a>
+          {canEdit && <button onClick={() => createCourse(ids)}>+ New course</button>}
           <button onClick={download}>Export progress</button>
           <button onClick={() => fileInput.current?.click()}>Import progress</button>
           <input
@@ -40,14 +104,16 @@ export function CourseList() {
         </div>
       </header>
 
-      {loadedCourses.length === 0 && (
+      <TodayCard />
+
+      {store.courses.length === 0 && (
         <p className="muted">
           No courses yet. Ask the AI for one (see <code>CLAUDE.md</code>), or add a file to <code>courses/</code>.
         </p>
       )}
 
       <div className="course-grid">
-        {loadedCourses.map(({ file, course, issues }) => {
+        {store.courses.map(({ file, course, issues }) => {
           if (!course) {
             return (
               <div key={file} className="course-card broken">
@@ -66,7 +132,7 @@ export function CourseList() {
               </div>
             );
           }
-          const statuses = [...computeStatuses(course, loadProgress(course.id)).values()];
+          const statuses = [...computeStatuses(course, store.progress[course.id] ?? {}).values()];
           const done = statuses.filter((s) => s === 'completed').length;
           const ready = statuses.filter((s) => s === 'available' || s === 'in-progress').length;
           const pct = Math.round((done / course.nodes.length) * 100);

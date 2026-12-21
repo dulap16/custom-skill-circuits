@@ -51,7 +51,8 @@ section at the bottom is the owner's own feedback and overrides anything above i
 - Starts with a verb: Read, Watch, Solve, Implement, Write, Explain, Draw, Compare.
 - One line. Put the exact reference in the text; put the link in `url`.
 - Always give `kind` and an honest `minutes` estimate (reading technical text is
-  ~10 pages/hour; videos at 1× length plus pauses).
+  ~10 pages/hour; videos at 1× length plus pauses). The daily plan is built from
+  these numbers, so optimistic estimates make every deadline look easier than it is.
 - Prefer resources the owner already has (course books, lecture recordings) and
   free, stable ones (official docs, classic papers, well-known lecture series).
   Never invent a URL. If you're not sure a link exists, leave `url` out and make the

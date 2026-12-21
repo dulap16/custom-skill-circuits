@@ -6,11 +6,16 @@ alternatives). A node unlocks when all the nodes it requires are complete.
 
 ## Layout
 
-- `courses/*.yaml`: the courses. **This is where almost all AI work happens.**
+- `courses/*.yaml`: the courses, including their deadlines. **This is where almost
+  all AI work happens.**
+- `schedule.yaml`: minutes available per weekday and per-date exceptions; the
+  daily plan is built from this and the deadlines.
 - `docs/STYLE_GUIDE.md`: how a course must read. **Read it in full before
   creating or editing any course.**
 - `docs/COURSE_FORMAT.md`: the YAML format and its rules.
-- `src/model.ts`: parsing, validation, unlock logic (shared with the validator).
+- `src/model.ts`: parsing, validation, unlock logic, YAML writer (shared with the validator).
+- `src/planner.ts`: turns deadlines + availability + progress into a day-by-day plan.
+- `scripts/devApi.ts`: dev-server endpoint the app uses to save those YAML files.
 - `src/`: React + React Flow UI. Progress is in the browser's localStorage.
 - `scripts/validate.ts`: `npm run validate` checks every course.
 
@@ -25,11 +30,20 @@ alternatives). A node unlocks when all the nodes it requires are complete.
    reason not to.
 5. Never rename an existing node id or task id: that erases the owner's progress
    for it. Change titles and text freely.
-6. When the owner gives feedback about style (not just about one course's
+6. The owner also edits courses, deadlines and `schedule.yaml` in the app. Always
+   re-read a file before changing it, and don't undo their edits unless asked.
+7. When the owner gives feedback about style (not just about one course's
    content), add a dated line under "Lessons learned" in `docs/STYLE_GUIDE.md`
    so every future course follows it.
 
 The `/new-course` skill walks through this.
+
+## Deadlines
+
+When the owner says "I want X done by <date>", add a `deadlines` entry to that
+course (format in `docs/COURSE_FORMAT.md`) listing only the target nodes; the plan
+includes their prerequisites. If they mention how much time they have, update
+`schedule.yaml`. Then run `npm run validate`.
 
 ## Commands
 

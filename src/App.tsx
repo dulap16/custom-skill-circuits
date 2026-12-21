@@ -19,7 +19,7 @@ function useHash() {
 }
 
 export function App() {
-  const { courses } = useStore();
+  const { courses, progressError } = useStore();
   const parts = useHash().replace(/^#\/?/, '').split('/').filter(Boolean);
   let page = <CourseList />;
   let key = 'home';
@@ -38,8 +38,15 @@ export function App() {
   }, [key]);
   // Pages fade in on navigation; opening a node keeps the same page (no fade).
   return (
-    <div className="route" key={key}>
-      {page}
-    </div>
+    <>
+      {progressError && (
+        <div className="save-warning" role="alert">
+          {progressError}
+        </div>
+      )}
+      <div className="route" key={key}>
+        {page}
+      </div>
+    </>
   );
 }

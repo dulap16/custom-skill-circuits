@@ -1,6 +1,6 @@
 // Study-time availability: minutes per weekday plus per-date exceptions (schedule.yaml).
 import { Document, parse as parseYaml } from 'yaml';
-import { DATE_RE, type Issue } from './model';
+import { DATE_RE, type Issue } from './model.ts';
 
 export const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 export type Weekday = (typeof WEEKDAYS)[number];

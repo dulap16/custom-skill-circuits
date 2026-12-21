@@ -6,9 +6,13 @@ everything it requires is complete. Courses are YAML files that an AI writes fro
 plain-language descriptions, following a shared style guide.
 
 ```bash
-npm install
-npm run dev
+npm start
 ```
+
+That installs what's needed (first run, or after a `git pull`), starts the app and opens
+it in your browser. Leave it running while you study; Ctrl+C or closing the window stops it.
+On a Mac you can instead double-click **Skill Circuits.command** in Finder (drag it to the
+Dock to keep it handy). `npm run dev` still works too.
 
 - Make a course: in Claude Code, say what you want to learn, or run `/new-course <what you want to learn>`.
   From the Claude app, see [below](#courses-from-the-claude-app).
@@ -22,7 +26,11 @@ npm run dev
 - **Plan** (home page → Plan): all deadlines with on-track/late status, what to do each day, a calendar
   (click a day to change your time or take it off) and your weekly study time (`schedule.yaml`).
   The home page shows today's tasks.
-- Progress is saved in your browser; use Export/Import on the home page to back it up or move it.
+- **Progress** (checked tasks) is saved in `progress.json` in this folder, so it's the same in
+  every browser. Commit it now and then (`git add progress.json && git commit -m progress`) to
+  back it up. The first time you start this version, whatever you'd checked in the browser
+  is moved into it. If the app can't save (server stopped), a warning shows and your checks
+  are kept in the browser until it's back.
 
 ![course view](docs/screenshots/course.png)
 

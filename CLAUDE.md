@@ -16,7 +16,13 @@ alternatives). A node unlocks when all the nodes it requires are complete.
 - `src/model.ts`: parsing, validation, unlock logic, YAML writer (shared with the validator).
 - `src/planner.ts`: turns deadlines + availability + progress into a day-by-day plan.
 - `scripts/devApi.ts`: dev-server endpoint the app uses to save those YAML files.
-- `src/`: React + React Flow UI. Progress is in the browser's localStorage.
+- `progress.json`: the owner's checked tasks (`"nodeId/taskId": ISO time` per
+  course), written by the app through `scripts/devApi.ts`, mirrored in the browser's
+  localStorage (`src/storage.ts`, `src/store.ts`). Don't edit it unless asked.
+- `src/`: React + React Flow UI.
+- `scripts/start.mjs`: `npm start`; installs dependencies when the lockfile changed,
+  then starts the dev server and opens the browser. `Skill Circuits.command` runs it
+  from Finder.
 - `scripts/validate.ts`: `npm run validate` checks every course.
 - `claude-skill/SKILL.md`: the skill the owner uploads to the Claude app so any
   chat or project can write a course; `npm run skill` bundles it with the style
@@ -53,6 +59,7 @@ includes their prerequisites. If they mention how much time they have, update
 
 ## Commands
 
+- `npm start`: install if needed, start the app and open it (same server as `npm run dev`)
 - `npm run dev`: app at http://localhost:5173 (hot-reloads when a course changes)
 - `npm run validate`: check courses
 - `npm run build`: validate, typecheck, build to `dist/`

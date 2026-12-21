@@ -5,8 +5,8 @@ import { computeStatuses, courseToYaml, makeId, type Course } from './model';
 import { ImportDialog } from './ImportCourse';
 import { DayAgenda, usePlan } from './PlanPage';
 import { fmtMinutes } from './schedule';
-import { putCourse, useStore } from './store';
-import { exportAll, importAll } from './storage';
+import { importProgress, putCourse, useStore } from './store';
+import { exportAll, parseProgressJson } from './storage';
 
 async function createCourse(existing: Set<string>) {
   const title = prompt('Name of the new course')?.trim();
@@ -67,7 +67,7 @@ export function CourseList() {
   const [importText, setImportText] = useState<string | null>(null);
 
   const download = () => {
-    const blob = new Blob([exportAll()], { type: 'application/json' });
+    const blob = new Blob([exportAll(store.progress)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `skill-circuits-progress-${new Date().toISOString().slice(0, 10)}.json`;
@@ -76,8 +76,7 @@ export function CourseList() {
 
   const upload = async (file: File) => {
     try {
-      importAll(await file.text());
-      location.reload();
+      importProgress(parseProgressJson(await file.text()));
     } catch (e) {
       alert(`Could not import: ${(e as Error).message}`);
     }

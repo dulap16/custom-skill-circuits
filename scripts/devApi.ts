@@ -1,15 +1,59 @@
-// Dev-server endpoint that lets the app save courses/*.yaml and schedule.yaml.
-// Only paths in that whitelist can be written, and only content that validates.
-import { existsSync, writeFileSync } from 'node:fs';
+// Dev-server endpoints that let the app save courses/*.yaml and schedule.yaml
+// (/api/save: only those paths, and only content that validates) and read and
+// write progress.json (/api/progress).
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
-import { parseCourse } from '../src/model';
-import { parseSchedule } from '../src/schedule';
+import { parseCourse } from '../src/model.ts';
+import { parseSchedule } from '../src/schedule.ts';
+import { PROGRESS_FILE, parseProgressJson, progressProblems, progressToJson, type AllProgress } from '../src/storage.ts';
 
 export function devApi(): Plugin {
   return {
     name: 'skill-circuits-dev-api',
     configureServer(server) {
+      const progressPath = join(server.config.root, PROGRESS_FILE);
+
+      server.middlewares.use('/api/progress', (req, res) => {
+        const reply = (status: number, body: object) => {
+          res.statusCode = status;
+          res.setHeader('content-type', 'application/json');
+          res.end(JSON.stringify(body));
+        };
+        if (req.method === 'GET') {
+          if (!existsSync(progressPath)) return reply(200, { exists: false });
+          return reply(200, { exists: true, text: readFileSync(progressPath, 'utf8') });
+        }
+        if (req.method !== 'POST') return reply(405, { error: 'GET or POST only' });
+        let data = '';
+        req.on('data', (c) => (data += c));
+        req.on('end', () => {
+          try {
+            const { courses } = JSON.parse(data) as { courses: AllProgress };
+            const problems = progressProblems(courses);
+            if (problems.length) return reply(400, { error: problems.join('; ') });
+            // Merge per course into what's on disk, then write atomically.
+            let all: AllProgress = {};
+            if (existsSync(progressPath)) {
+              try {
+                all = parseProgressJson(readFileSync(progressPath, 'utf8'));
+              } catch (e) {
+                return reply(500, { error: `${PROGRESS_FILE} is damaged, not overwriting it: ${(e as Error).message}` });
+              }
+            }
+            for (const [id, p] of Object.entries(courses)) {
+              if (Object.keys(p).length) all[id] = p;
+              else delete all[id];
+            }
+            writeFileSync(progressPath + '.tmp', progressToJson(all));
+            renameSync(progressPath + '.tmp', progressPath);
+            reply(200, { ok: true });
+          } catch (e) {
+            reply(500, { error: (e as Error).message });
+          }
+        });
+      });
+
       server.middlewares.use('/api/save', (req, res) => {
         const reply = (status: number, body: object) => {
           res.statusCode = status;

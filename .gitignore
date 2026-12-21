@@ -3,3 +3,4 @@ dist
 *.local
 tsconfig.tsbuildinfo
 skill-dist
+progress.json.tmp

@@ -1,6 +1,7 @@
 // Saving goes through the dev server (npm run dev), which writes the YAML files in
 // this repo. A static build (npm run build) is read-only.
 import type { Issue } from './model';
+import { parseProgressJson, type AllProgress } from './storage';
 
 export const canEdit = import.meta.env.DEV;
 
@@ -16,4 +17,25 @@ export async function saveFile(path: string, content: string, opts: { create?: b
     throw new Error([body.error ?? `Save failed (${res.status})`, ...errs].join('\n'));
   }
   return body.issues ?? [];
+}
+
+// progress.json goes through its own endpoint: the server merges per course, so a
+// tab that only knows one course can't overwrite the others.
+
+export async function fetchProgressFile(): Promise<AllProgress | null> {
+  const res = await fetch('/api/progress');
+  if (!res.ok) throw new Error(`Loading progress failed (${res.status})`);
+  const body = (await res.json()) as { exists: boolean; text?: string };
+  return body.exists ? parseProgressJson(body.text!) : null;
+}
+
+/** Replaces the given courses' progress in progress.json (empty = remove). */
+export async function saveProgressFile(courses: AllProgress) {
+  const res = await fetch('/api/progress', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ courses }),
+  });
+  const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+  if (!res.ok || !body.ok) throw new Error(body.error ?? `Saving progress failed (${res.status})`);
 }

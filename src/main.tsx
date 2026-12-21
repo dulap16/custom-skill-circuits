@@ -4,6 +4,9 @@ import '@fontsource-variable/inter';
 import '@xyflow/react/dist/style.css';
 import './styles.css';
 import { App } from './App';
+import { loadProgress } from './store';
+
+await loadProgress();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

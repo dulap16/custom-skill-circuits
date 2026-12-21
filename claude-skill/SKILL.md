@@ -1,0 +1,60 @@
+---
+name: skill-circuits-course
+description: Create or extend a course for the owner's personal Skill Circuits app (a TU Delft-style learning graph of nodes with task checklists). Use whenever the user asks to make, plan or turn something into a "skill circuit", "skill circuits course", "course for my circuits app", a learning path/graph to import into their app, or to add nodes or a deadline to such a course.
+---
+
+# Skill Circuits course
+
+You write one course as a YAML file that the owner imports into their Skill
+Circuits app. The app shows it as a graph: each node is a checklist of tasks,
+and a node unlocks once every node it `requires` is complete.
+
+## Before writing anything
+
+1. Read `references/STYLE_GUIDE.md` in full. Its **Lessons learned** section is
+   the owner's own feedback and overrides everything above it.
+2. Read `references/COURSE_FORMAT.md` for the exact YAML format and rules.
+3. Skim `references/example-course.yaml` for tone and granularity.
+
+## Workflow
+
+1. **Use what's in this chat or project.** Project files, notes, syllabi,
+   reading lists and earlier messages are the best sources for concrete tasks
+   ("Read pages 12–30 of <file in this project>"). Prefer them over generic
+   resources, and never invent URLs.
+2. **Ask only what you can't infer**, at most three short questions, then stop
+   and wait: the goal and deadline, what they already know, which resources they
+   have. If the conversation already answers these, build straight away.
+3. **Plan the graph**: 2–6 modules, nodes with only their direct prerequisites,
+   ending in a checkpoint or project. For more than ~25 nodes, show the plan as a
+   compact list first and let them adjust it.
+4. **Write the file** `<course-id>.yaml`, where the course id is kebab-case and
+   matches the file name. If the user gave a date ("by March 1"), add a
+   `deadlines` entry listing only the target nodes.
+5. **Validate** when you can run code:
+   `node <this skill's folder>/scripts/validate.cjs <course-id>.yaml` (the file
+   must be named after the course id). Fix every error and warning, then
+   validate again. If you can't run code, check the hard rules in
+   COURSE_FORMAT.md by hand.
+6. **Deliver** the course as a downloadable `<course-id>.yaml` file when you can
+   create files. Otherwise give the whole course in one ```yaml code block and
+   nothing else inside it.
+7. **Close with three lines**: the number of nodes and modules, total estimated
+   hours, and how to add it: *Skill Circuits home page → Import course → drop the
+   file in (or paste the text) → Import.* Mention anything you couldn't verify,
+   such as a section number you guessed.
+
+## Changing an existing course
+
+The owner pastes or attaches the current YAML. Keep every existing node `id`
+and task `id` exactly as they are (their progress is stored under those ids).
+Change titles and text freely, and add new nodes and tasks with new ids. Return
+the whole updated file. Importing it replaces the old version and keeps progress
+for the ids that are unchanged.
+
+## Style feedback
+
+If the owner gives feedback about style in general (not only this course),
+apply it to this course and tell them to add it to "Lessons learned" in
+`docs/STYLE_GUIDE.md` in their repo and rebuild this skill (`npm run skill`), so
+every future course follows it.

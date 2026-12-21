@@ -81,7 +81,9 @@ If the owner already answered these, don't ask again; just build.
 
 The owner refines the style by trial and error. When they give feedback on a
 course ("too much reading", "tasks too vague", "I like X"), add it here as a dated
-one-line rule, and apply it to the course at hand.
+one-line rule, and apply it to the course at hand. The Claude app skill carries
+its own copy of this file: after changing it, run `npm run skill` and upload the
+new zip again.
 
 - 2026-12-21: The node page is a short "why" plus the tasks, nothing else. No
   separate notes, no prerequisite/unlock lists; the graph already shows those.

@@ -1,7 +1,8 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { canEdit, saveFile } from './api';
 import { openInEditMode } from './CourseView';
 import { computeStatuses, courseToYaml, makeId, type Course } from './model';
+import { ImportDialog } from './ImportCourse';
 import { DayAgenda, usePlan } from './PlanPage';
 import { fmtMinutes } from './schedule';
 import { putCourse, useStore } from './store';
@@ -63,6 +64,7 @@ function TodayCard() {
 export function CourseList() {
   const store = useStore();
   const fileInput = useRef<HTMLInputElement>(null);
+  const [importText, setImportText] = useState<string | null>(null);
 
   const download = () => {
     const blob = new Blob([exportAll()], { type: 'application/json' });
@@ -84,7 +86,17 @@ export function CourseList() {
   const ids = new Set(store.courses.flatMap((c) => (c.course ? [c.course.id] : [])));
 
   return (
-    <div className="list-page">
+    <div
+      className="list-page"
+      onDragOver={(e) => canEdit && e.preventDefault()}
+      onDrop={async (e) => {
+        const f = e.dataTransfer.files[0];
+        if (!canEdit || !f || !/\.ya?ml$/i.test(f.name)) return;
+        e.preventDefault();
+        setImportText(await f.text());
+      }}
+    >
+      {importText !== null && <ImportDialog initialText={importText} onClose={() => setImportText(null)} />}
       <header className="list-header">
         <h1>Skill Circuits</h1>
         <div className="list-actions">
@@ -92,6 +104,7 @@ export function CourseList() {
             Plan
           </a>
           {canEdit && <button onClick={() => createCourse(ids)}>+ New course</button>}
+          {canEdit && <button onClick={() => setImportText('')}>Import course</button>}
           <button onClick={download}>Export progress</button>
           <button onClick={() => fileInput.current?.click()}>Import progress</button>
           <input

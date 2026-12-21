@@ -18,6 +18,11 @@ alternatives). A node unlocks when all the nodes it requires are complete.
 - `scripts/devApi.ts`: dev-server endpoint the app uses to save those YAML files.
 - `src/`: React + React Flow UI. Progress is in the browser's localStorage.
 - `scripts/validate.ts`: `npm run validate` checks every course.
+- `claude-skill/SKILL.md`: the skill the owner uploads to the Claude app so any
+  chat or project can write a course; `npm run skill` bundles it with the style
+  guide, the format, an example course and a validator into
+  `skill-dist/skill-circuits-course.zip`. They bring the result in with
+  "Import course" on the home page (`src/ImportCourse.tsx`).
 
 ## Creating or changing a course
 
@@ -34,7 +39,8 @@ alternatives). A node unlocks when all the nodes it requires are complete.
    re-read a file before changing it, and don't undo their edits unless asked.
 7. When the owner gives feedback about style (not just about one course's
    content), add a dated line under "Lessons learned" in `docs/STYLE_GUIDE.md`
-   so every future course follows it.
+   so every future course follows it. Then tell the owner to run `npm run skill`
+   and upload the new zip in the Claude app, since the skill has its own copy.
 
 The `/new-course` skill walks through this.
 
@@ -50,3 +56,4 @@ includes their prerequisites. If they mention how much time they have, update
 - `npm run dev`: app at http://localhost:5173 (hot-reloads when a course changes)
 - `npm run validate`: check courses
 - `npm run build`: validate, typecheck, build to `dist/`
+- `npm run skill`: build the Claude app skill zip in `skill-dist/`

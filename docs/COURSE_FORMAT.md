@@ -21,7 +21,7 @@ nodes:
     type: concept                # concept | exercise | project | checkpoint (default concept)
     module: foundations          # optional, must be declared above
     requires: [periodic-tasks]   # ids of nodes that must be COMPLETE before this unlocks
-    summary: After this you can assign RM priorities and apply the Liu & Layland bound.
+    why: RM is the default in most RTOSes, and its bound is the quickest way to prove a set safe.
     tasks:
       - id: read                 # unique within this node, NEVER renamed once used
         text: Read Buttazzo §4.3 "Rate Monotonic Scheduling"
@@ -32,8 +32,6 @@ nodes:
         anyOf:                   # done when ANY ONE option is checked
           - { id: video, text: "Watch ...", kind: watch, minutes: 20 }
           - { id: paper, text: "Read ...", kind: read, minutes: 45 }
-    notes: |                     # optional; extra context, pitfalls, hints
-      Free text.
 ```
 
 ## Semantics
@@ -59,6 +57,8 @@ nodes:
 
 ## Soft rules (validator warnings)
 
-- every task has `kind` and `minutes`; every node has a `summary`.
+- every task has `kind` and `minutes`; every node has a `why` (1–2 sentences, under 300 chars).
+- node fields other than id, title, type, module, requires, why and tasks are ignored
+  and not shown (e.g. `notes`, `summary`): put that content in `why` or a task.
 - node titles under 48 characters; task text under 140 characters.
 - at most 7 items per node.

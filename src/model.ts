@@ -27,12 +27,12 @@ export type TaskItem = Task | AnyOfGroup;
 export interface CourseNode {
   id: string;
   title: string;
-  summary?: string;
+  /** 1-2 sentences on why this node is worth doing. */
+  why?: string;
   type: NodeType;
   module?: string;
   requires: string[];
   tasks: TaskItem[];
-  notes?: string;
 }
 
 export interface Module {
@@ -64,6 +64,7 @@ export interface Issue {
 }
 
 const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const NODE_KEYS = new Set(['id', 'title', 'type', 'module', 'requires', 'why', 'tasks']);
 
 /** Parse YAML text into a Course and report problems. Never throws. */
 export function parseCourse(text: string, source = 'course'): { course: Course | null; issues: Issue[] } {
@@ -136,12 +137,11 @@ export function parseCourse(text: string, source = 'course'): { course: Course |
     const node: CourseNode = {
       id: str(n?.id) ?? '',
       title: str(n?.title) ?? '',
-      summary: str(n?.summary),
+      why: str(n?.why),
       type: 'concept',
       module: str(n?.module),
       requires: Array.isArray(n?.requires) ? n.requires.map(String) : [],
       tasks: [],
-      notes: str(n?.notes),
     };
     if (!ID_RE.test(node.id)) err(where, `node id "${node.id}" must be kebab-case`);
     else if (nodeIds.has(node.id)) err(where, `duplicate node id "${node.id}"`);
@@ -153,7 +153,11 @@ export function parseCourse(text: string, source = 'course'): { course: Course |
       else err(where, `type "${n.type}" is not one of ${NODE_TYPES.join(', ')}`);
     }
     if (node.module && !moduleIds.has(node.module)) err(where, `module "${node.module}" is not declared under modules`);
-    if (!node.summary) warn(where, 'node has no summary (the "after this you can..." line)');
+    if (!node.why) warn(where, 'node has no "why" (1-2 sentences on why it is useful)');
+    else if (node.why.length > 300) warn(where, `"why" is long (${node.why.length} chars); keep it to 1-2 sentences`);
+    for (const key of Object.keys(n ?? {})) {
+      if (!NODE_KEYS.has(key)) warn(where, `unknown field "${key}" is ignored and not shown`);
+    }
 
     const seen = new Set<string>();
     for (const [j, item] of (Array.isArray(n?.tasks) ? n.tasks : []).entries()) {

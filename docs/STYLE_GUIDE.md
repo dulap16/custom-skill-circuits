@@ -27,8 +27,10 @@ section at the bottom is the owner's own feedback and overrides anything above i
 - **Title**: the concept or skill as a short noun phrase. "Priority inversion",
   "Response-time analysis", "Exercises: fixed-priority scheduling". No
   "Introduction to", no question marks, under 48 characters.
-- **Summary**: one sentence that starts "After this you can ..." and names an
-  ability, not a topic.
+- **Why**: 1–2 sentences on why this node is worth doing: where the idea shows
+  up, what it lets you do, or what goes wrong without it. Concrete, not "this is
+  an important concept". This and the tasks are all the node page shows, so a
+  must-know pitfall goes here too.
 - **Type**:
   - `concept`: take in one idea (read/watch + a short check).
   - `exercise`: hands-on problems that use the preceding concepts.
@@ -43,8 +45,6 @@ section at the bottom is the owner's own feedback and overrides anything above i
 - **Every concept node ends with a check**: a `quiz`, `reflect` or small
   `exercise` task that proves the idea landed (e.g. "Without notes, write down the
   three conditions for ... and check against §2.1").
-- **Notes**: only for things that save time: common pitfalls, which part to skip,
-  what to focus on. Two or three lines.
 
 ## Task rules
 
@@ -82,4 +82,5 @@ The owner refines the style by trial and error. When they give feedback on a
 course ("too much reading", "tasks too vague", "I like X"), add it here as a dated
 one-line rule, and apply it to the course at hand.
 
-- (none yet)
+- 2026-12-21: The node page is a short "why" plus the tasks, nothing else. No
+  separate notes, no prerequisite/unlock lists; the graph already shows those.

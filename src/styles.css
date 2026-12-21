@@ -91,16 +91,13 @@ button.ghost { background: transparent; }
 .panel h2 { font-size: 20px; margin: 4px 0 10px; padding-right: 24px; }
 .panel h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 22px 0 10px; }
 .panel .close { position: absolute; top: 14px; right: 18px; font-size: 22px; color: var(--muted); }
-.summary { font-size: 14px; line-height: 1.5; margin: 12px 0 0; }
-.notes { font-size: 13px; line-height: 1.55; color: #c3c8d4; white-space: pre-wrap; }
+.why { font-size: 14px; line-height: 1.55; margin: 14px 0 0; color: #c9ceda; }
 .status-pill { display: inline-block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em;
   padding: 3px 8px; border-radius: 10px; font-weight: 600; }
 .status-pill.locked { background: var(--locked); color: var(--muted); }
 .status-pill.available { background: rgba(106,169,255,.15); color: var(--blue); }
 .status-pill.in-progress { background: rgba(246,201,69,.15); color: var(--amber); }
 .status-pill.completed { background: rgba(62,207,142,.15); color: var(--green); }
-.locked-note { margin-top: 14px; padding: 10px 12px; border-radius: 6px; background: var(--card); font-size: 13px; }
-.locked-note ul { margin: 6px 0 0; padding-left: 18px; }
 
 .tasks { display: flex; flex-direction: column; gap: 6px; }
 .task {
@@ -120,12 +117,7 @@ button.ghost { background: transparent; }
 .anyof.satisfied .anyof-label::after { content: ' ✓'; color: var(--green); }
 .or { text-align: center; font-size: 11px; color: var(--muted); margin: 3px 0; }
 
-.links { list-style: none; padding: 0; margin: 0; font-size: 14px; }
-.links li { padding: 4px 0; }
-.links li::before { content: '○ '; color: var(--muted); }
-.links li.completed::before { content: '● '; color: var(--green); }
-.links li.available::before, .links li.in-progress::before { content: '◐ '; color: var(--blue); }
-.react-flow__controls-button:hover { background: var(--border); }
+.tasks.locked .task { opacity: 0.55; cursor: not-allowed; }
 .header-right .muted { white-space: nowrap; }
 .react-flow {
   --xy-controls-button-background-color: #1a2030;

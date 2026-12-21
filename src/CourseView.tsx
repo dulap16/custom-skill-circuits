@@ -179,7 +179,6 @@ export function CourseView({ course, selectedId }: { course: Course; selectedId:
             course={course}
             node={selected}
             status={statuses.get(selected.id)!}
-            statuses={statuses}
             progress={progress}
             toggle={toggle}
           />
@@ -203,20 +202,16 @@ function NodePanel({
   course,
   node,
   status,
-  statuses,
   progress,
   toggle,
 }: {
   course: Course;
   node: CourseNode;
   status: NodeStatus;
-  statuses: Map<string, NodeStatus>;
   progress: Progress;
   toggle: (key: string) => void;
 }) {
   const locked = status === 'locked';
-  const title = (id: string) => course.nodes.find((n) => n.id === id)?.title ?? id;
-  const unlocks = course.nodes.filter((n) => n.requires.includes(node.id));
   const left = minutesRemaining(node, progress);
   const moduleTitle = course.modules.find((m) => m.id === node.module)?.title;
 
@@ -253,27 +248,12 @@ function NodePanel({
       </div>
       <h2>{node.title}</h2>
       <div className={`status-pill ${status}`}>{status.replace('-', ' ')}</div>
-      {node.summary && <p className="summary">{node.summary}</p>}
-
-      {locked && (
-        <div className="locked-note">
-          Finish first:
-          <ul>
-            {node.requires
-              .filter((r) => statuses.get(r) !== 'completed')
-              .map((r) => (
-                <li key={r}>
-                  <a href={`#/c/${course.id}/${r}`}>{title(r)}</a>
-                </li>
-              ))}
-          </ul>
-        </div>
-      )}
+      {node.why && <p className="why">{node.why}</p>}
 
       <h3>
         Tasks {status !== 'completed' && left > 0 && <span className="muted small">· ~{left} min left</span>}
       </h3>
-      <div className="tasks">
+      <div className={`tasks ${locked ? 'locked' : ''}`}>
         {node.tasks.map((item, i) =>
           isGroup(item) ? (
             <div key={i} className={`anyof ${itemDone(node, item, progress) ? 'satisfied' : ''}`}>
@@ -290,38 +270,6 @@ function NodePanel({
           ),
         )}
       </div>
-
-      {node.notes && (
-        <>
-          <h3>Notes</h3>
-          <p className="notes">{node.notes}</p>
-        </>
-      )}
-
-      {node.requires.length > 0 && (
-        <>
-          <h3>Builds on</h3>
-          <ul className="links">
-            {node.requires.map((r) => (
-              <li key={r} className={statuses.get(r)}>
-                <a href={`#/c/${course.id}/${r}`}>{title(r)}</a>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {unlocks.length > 0 && (
-        <>
-          <h3>Unlocks</h3>
-          <ul className="links">
-            {unlocks.map((n) => (
-              <li key={n.id} className={statuses.get(n.id)}>
-                <a href={`#/c/${course.id}/${n.id}`}>{n.title}</a>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
     </aside>
   );
 }

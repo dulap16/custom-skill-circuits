@@ -44,7 +44,7 @@ function TodayCard() {
   const total = doneMin + day.planned;
   if (plan.deadlines.length === 0) return null;
   return (
-    <section className="today-card">
+    <section className="today-card stagger">
       <div className="today-head">
         <h2>Today</h2>
         <span className="muted small">
@@ -113,10 +113,11 @@ export function CourseList() {
       )}
 
       <div className="course-grid">
-        {store.courses.map(({ file, course, issues }) => {
+        {store.courses.map(({ file, course, issues }, i) => {
+          const stagger = { '--i': i + 1 } as React.CSSProperties;
           if (!course) {
             return (
-              <div key={file} className="course-card broken">
+              <div key={file} className="course-card broken stagger" style={stagger}>
                 <h2>{file}</h2>
                 <p>This course has errors and can't be shown. Run <code>npm run validate</code>.</p>
                 <ul>
@@ -137,7 +138,7 @@ export function CourseList() {
           const ready = statuses.filter((s) => s === 'available' || s === 'in-progress').length;
           const pct = Math.round((done / course.nodes.length) * 100);
           return (
-            <a key={file} className="course-card" href={`#/c/${course.id}`}>
+            <a key={file} className="course-card stagger" style={stagger} href={`#/c/${course.id}`}>
               <h2>{course.title}</h2>
               {course.description && <p>{course.description}</p>}
               <div className="bar">

@@ -31,19 +31,26 @@ export function TaskRow({
   const checked = Boolean(progress[taskKey(node.id, task.id)]);
   const m = minutes ?? task.minutes;
   return (
-    <label className={`task ${checked ? 'checked' : ''}`}>
+    <label className={`task ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}`}>
       <input type="checkbox" checked={checked} disabled={disabled} onChange={() => toggleTask(courseId, node.id, task.id)} />
+      <span className="check" aria-hidden="true">
+        <svg viewBox="0 0 12 12">
+          <path d="M2.5 6.4l2.3 2.3 4.7-5.2" />
+        </svg>
+      </span>
       <span className="task-kind" title={task.kind}>
         {KIND_ICON[task.kind ?? ''] ?? '•'}
       </span>
       <span className="task-text">
-        {task.url ? (
-          <a href={task.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
-            {task.text}
-          </a>
-        ) : (
-          task.text
-        )}
+        <span className="strike">
+          {task.url ? (
+            <a href={task.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
+              {task.text}
+            </a>
+          ) : (
+            task.text
+          )}
+        </span>
         {suffix && <span className="muted small"> {suffix}</span>}
       </span>
       {m && <span className="task-min">{m}m</span>}

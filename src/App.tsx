@@ -21,10 +21,25 @@ function useHash() {
 export function App() {
   const { courses } = useStore();
   const parts = useHash().replace(/^#\/?/, '').split('/').filter(Boolean);
-  if (parts[0] === 'plan') return <PlanPage />;
-  if (parts[0] === 'c' && parts[1]) {
+  let page = <CourseList />;
+  let key = 'home';
+  if (parts[0] === 'plan') {
+    page = <PlanPage />;
+    key = 'plan';
+  } else if (parts[0] === 'c' && parts[1]) {
     const entry = courses.find((c) => c.course?.id === parts[1]);
-    if (entry?.course) return <CourseView key={entry.course.id} course={entry.course} selectedId={parts[2] ?? null} />;
+    if (entry?.course) {
+      page = <CourseView key={entry.course.id} course={entry.course} selectedId={parts[2] ?? null} />;
+      key = `c/${entry.course.id}`;
+    }
   }
-  return <CourseList />;
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [key]);
+  // Pages fade in on navigation; opening a node keeps the same page (no fade).
+  return (
+    <div className="route" key={key}>
+      {page}
+    </div>
+  );
 }

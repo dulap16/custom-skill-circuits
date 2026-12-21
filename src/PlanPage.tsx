@@ -141,8 +141,8 @@ export function PlanPage() {
           <p className="muted">No deadlines yet. Open a course and click Deadlines to add one; the daily plan appears here.</p>
         )}
         <div className="deadline-table">
-          {deadlines.map((s) => (
-            <a key={s.key} className={`deadline-row ${s.state}`} href={`#/c/${s.courseId}`} onClick={() => localStorage.setItem(`skill-circuits:focus:${s.courseId}`, s.deadline.id)}>
+          {deadlines.map((s, i) => (
+            <a key={s.key} className={`deadline-row stagger ${s.state}`} style={{ '--i': i } as React.CSSProperties} href={`#/c/${s.courseId}`} onClick={() => localStorage.setItem(`skill-circuits:focus:${s.courseId}`, s.deadline.id)}>
               <span className="dl-date">{fmtDay(s.deadline.date)}</span>
               <span className="dl-title">
                 {s.deadline.title} <span className="muted">· {s.courseTitle}</span>
@@ -158,8 +158,8 @@ export function PlanPage() {
         <section>
           <h2>Day by day</h2>
           <div className="agenda">
-            {days.map((d) => (
-              <div key={d.date} className={`agenda-day ${d.date === start ? 'today' : ''}`}>
+            {days.map((d, i) => (
+              <div key={d.date} className={`agenda-day stagger ${d.date === start ? 'today' : ''}`} style={{ '--i': i + 2 } as React.CSSProperties}>
                 <div className="agenda-date">
                   <strong>{d.date === start ? 'Today' : fmtDay(d.date)}</strong>
                   <span className="muted small">

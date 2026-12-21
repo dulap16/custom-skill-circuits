@@ -7,13 +7,14 @@ import {
   MiniMap,
   Position,
   ReactFlow,
+  useReactFlow,
   type Connection,
   type Edge,
   type OnEdgesChange,
   type Node,
   type NodeProps,
 } from '@xyflow/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { canEdit, saveFile } from './api';
 import { DeadlinePanel, statusText } from './DeadlinePanel';
 import { CourseEditor, NodeEditor, isTmp, newNode, type Edit } from './EditPanels';
@@ -73,6 +74,58 @@ function CircuitNodeView({ data }: NodeProps<Node<CircuitData>>) {
 }
 
 const nodeTypes = { circuit: CircuitNodeView };
+
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Smooth camera moves. Lives inside <ReactFlow> so it can use its hooks. */
+function GraphCamera({ selectedId, focusKey, focusScope }: { selectedId: string | null; focusKey: string; focusScope: Set<string> | null }) {
+  const rf = useReactFlow();
+  const first = useRef(true);
+
+  // Glide to the focused deadline's part of the graph (or back to everything).
+  useEffect(() => {
+    const isFirst = first.current;
+    first.current = false;
+    if (isFirst && !focusScope) return; // the initial fitView already shows everything
+    const t = setTimeout(
+      () =>
+        void rf.fitView({
+          nodes: focusScope ? [...focusScope].map((id) => ({ id })) : undefined,
+          padding: 0.18,
+          duration: reducedMotion() ? 0 : 750,
+        }),
+      isFirst ? 120 : 0, // on first load, wait until nodes have been measured
+    );
+    return () => clearTimeout(t);
+  }, [focusKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // If the opened node ends up hidden (e.g. behind the panel), pan to it.
+  useEffect(() => {
+    if (!selectedId) return;
+    const t = setTimeout(() => {
+      const n = rf.getInternalNode(selectedId);
+      const pane = document.querySelector('.graph');
+      if (!n || !pane) return;
+      const { x, y, zoom } = rf.getViewport();
+      const p = n.internals.positionAbsolute;
+      const left = p.x * zoom + x;
+      const top = p.y * zoom + y;
+      const right = left + NODE_W * zoom;
+      const bottom = top + NODE_H * zoom;
+      const W = pane.clientWidth;
+      const H = pane.clientHeight;
+      if (left >= 0 && top >= 0 && right <= W && bottom <= H) return; // fully visible: don't move
+      // Nudge just enough to bring it into view with a little room around it.
+      const m = 40;
+      const dx = left < m ? m - left : right > W - m ? W - m - right : 0;
+      const dy = top < m ? m - top : bottom > H - m ? H - m - bottom : 0;
+      void rf.setViewport({ x: x + dx, y: y + dy, zoom }, { duration: reducedMotion() ? 0 : 550 });
+    }, 460); // after the panel has slid open
+    return () => clearTimeout(t);
+  }, [selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return null;
+}
 
 function layout(course: Course): Map<string, { x: number; y: number }> {
   const g = new dagre.graphlib.Graph();
@@ -144,6 +197,12 @@ export function CourseView({ course, selectedId }: { course: Course; selectedId:
     else localStorage.removeItem(focusKey);
   };
   useEffect(() => void (pendingEdit = null), []);
+  // Nodes cascade in on first paint; anything added later appears at once.
+  const [booted, setBooted] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setBooted(true), 1400);
+    return () => clearTimeout(t);
+  }, []);
 
   const shown = editing && draft ? draft : course;
   const dirty = editing && draft !== null && courseToYaml(draft) !== courseToYaml(course);
@@ -195,6 +254,7 @@ export function CourseView({ course, selectedId }: { course: Course; selectedId:
       },
       draggable: false,
       deletable: false,
+      style: { '--d': `${booted ? 0 : Math.min(Math.round(positions.get(n.id)!.y / (NODE_H + 70)) * 70, 900)}ms` } as React.CSSProperties,
     };
   });
 
@@ -309,6 +369,23 @@ export function CourseView({ course, selectedId }: { course: Course; selectedId:
       />
     );
 
+  // Keep the last panel on screen briefly so it can slide out.
+  const panelKey = editing ? `edit:${selectedId ?? 'course'}` : selected ? `node:${selected.id}` : showDeadlines ? 'deadlines' : '';
+  const lastPanel = useRef<{ key: string; node: React.ReactNode } | null>(null);
+  const [closing, setClosing] = useState(false);
+  if (panel) lastPanel.current = { key: panelKey, node: panel };
+  const isOpen = panel !== null;
+  useEffect(() => {
+    if (isOpen || !lastPanel.current) return setClosing(false);
+    setClosing(true);
+    const t = setTimeout(() => {
+      lastPanel.current = null;
+      setClosing(false);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [isOpen]);
+  const shownPanel = panel ? { key: panelKey, node: panel } : closing ? lastPanel.current : null;
+
   return (
     <div className={`course-page ${editing ? 'is-editing' : ''}`}>
       <header className="course-header">
@@ -412,8 +489,13 @@ export function CourseView({ course, selectedId }: { course: Course; selectedId:
             }}
             proOptions={{ hideAttribution: true }}
           >
-            <Background color="#2a2f3d" gap={24} />
-            <Controls showInteractive={false} />
+            <GraphCamera
+              selectedId={selectedId}
+              focusKey={editing ? '' : (focused?.deadline.id ?? '')}
+              focusScope={editing ? null : (focused?.scope ?? null)}
+            />
+            <Background color="#1f2532" gap={26} size={1.4} />
+            <Controls showInteractive={false} fitViewOptions={{ padding: 0.15, duration: 600 }} />
             <MiniMap
               pannable
               zoomable
@@ -422,12 +504,18 @@ export function CourseView({ course, selectedId }: { course: Course; selectedId:
                   (n.data as CircuitData).status
                 ]
               }
-              maskColor="rgba(10,12,18,0.7)"
-              style={{ background: '#141824' }}
+              maskColor="rgba(8,10,15,0.72)"
+              style={{ background: '#10141d', width: 170, height: 115 }}
             />
           </ReactFlow>
         </div>
-        {panel}
+        {shownPanel && (
+          <div className={`panel-shell ${panel ? '' : 'closing'}`}>
+            <div key={shownPanel.key} className="panel-swap">
+              {shownPanel.node}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

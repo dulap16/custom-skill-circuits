@@ -78,10 +78,10 @@ export function DeadlinePanel({
       </p>
       {sorted.length === 0 && <p className="muted">No deadlines yet.</p>}
       <div className="deadline-list">
-        {sorted.map((d) => {
+        {sorted.map((d, i) => {
           const s = statuses.find((x) => x.deadline.id === d.id);
           return (
-            <div key={d.id} className={`deadline-card ${focus === d.id ? 'focused' : ''}`}>
+            <div key={d.id} className={`deadline-card stagger ${focus === d.id ? 'focused' : ''}`} style={{ '--i': i + 1 } as React.CSSProperties}>
               <div className="deadline-head">
                 <strong>{d.title}</strong>
                 <span className="muted small">{fmtDay(d.date)}</span>

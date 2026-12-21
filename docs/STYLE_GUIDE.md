@@ -65,8 +65,15 @@ section at the bottom is the owner's own feedback and overrides anything above i
   requires only B.
 - Keep the graph wide where topics are independent, so there's always more than
   one node available to pick from.
-- Group nodes into 2–6 modules. Modules are colour, not structure: the edges
-  are the structure.
+- Group nodes into 2–6 **modules**: the big umbrella concepts of the subject
+  ("Fixed-priority scheduling", "Shared resources"), not difficulty levels ("Basics",
+  "Advanced"). The app draws each module as a labelled area with its progress, and
+  the strip above the graph jumps to it, so a module should read like a chapter title.
+- Every node belongs to a module, except at most a final checkpoint or project that
+  spans all of them.
+- Keep a module's nodes connected to each other where the topic allows, so its area
+  stays compact. The edges are still the structure: a node in one module may
+  require a node in another.
 - A course is typically 10–40 nodes. Bigger goals become several courses.
 
 ## Before writing a course, ask the owner (briefly)
@@ -87,3 +94,5 @@ new zip again.
 
 - 2026-12-21: The node page is a short "why" plus the tasks, nothing else. No
   separate notes, no prerequisite/unlock lists; the graph already shows those.
+- 2026-12-21: Modules group nodes by umbrella concept, like TU Delft's Skill
+  Circuits, never by difficulty (no "Basics / Intermediate / Advanced").

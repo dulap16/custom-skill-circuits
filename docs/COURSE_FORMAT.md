@@ -16,7 +16,7 @@ deadlines:                       # optional; "have these done by this date"
     date: 2027-01-08             # YYYY-MM-DD
     nodes: [exercises-fixed-priority]  # targets; their prerequisites are included automatically
 
-modules:                         # optional colour groups shown in the legend
+modules:                         # umbrella concepts; each is drawn as a labelled area around its nodes
   - id: foundations
     title: Foundations
     color: "#6aa9ff"             # optional; a palette is used otherwise

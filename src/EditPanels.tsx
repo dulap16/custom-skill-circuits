@@ -11,6 +11,9 @@ import {
   type TaskKind,
 } from './model';
 
+/** Colours for modules that don't set one, in order. */
+export const MODULE_PALETTE = ['#6aa9ff', '#c58bff', '#ff9f6a', '#4fd1c5', '#f6c945', '#ff7aa8', '#9ad46a'];
+
 /** Apply a mutation to a copy of the draft. */
 export type Edit = (fn: (draft: Course) => void) => void;
 
@@ -255,7 +258,7 @@ export function CourseEditor({ draft, edit }: { draft: Course; edit: Edit }) {
           <div key={m.id} className="edit-module">
             <input
               type="color"
-              value={m.color ?? '#6aa9ff'}
+              value={/^#[0-9a-f]{6}$/i.test(m.color ?? '') ? m.color : MODULE_PALETTE[i % MODULE_PALETTE.length]}
               onChange={(e) => edit((d) => void (d.modules[i].color = e.target.value))}
             />
             <input value={m.title} placeholder="Module name" onChange={(e) => edit((d) => void (d.modules[i].title = e.target.value))} />

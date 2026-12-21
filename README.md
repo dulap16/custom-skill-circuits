@@ -21,6 +21,9 @@ Dock to keep it handy). `npm run dev` still works too.
 - **Edit mode**: on a course page click Edit to change nodes, tasks and "do one of these" choices,
   drag between the dots to add a prerequisite, click an arrow and press Delete to remove one. Save
   writes the YAML file. Needs `npm run dev`.
+- **Modules**: each course is split into a few umbrella concepts, drawn as labelled areas in the
+  graph. The strip above the graph shows each module's progress; click one (or its label in the
+  graph) to zoom to it, click again to see everything.
 - **Deadlines**: on a course page click Deadlines, pick the nodes and a date. Focus dims everything
   outside that deadline; each node shows the day it's planned for.
 - **Plan** (home page → Plan): all deadlines with on-track/late status, what to do each day, a calendar

@@ -17,7 +17,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { canEdit, saveFile } from './api';
 import { DeadlinePanel, statusText } from './DeadlinePanel';
-import { CourseEditor, NodeEditor, isTmp, newNode, type Edit } from './EditPanels';
+import { CourseEditor, MODULE_PALETTE, NodeEditor, isTmp, newNode, type Edit } from './EditPanels';
 import {
   computeStatuses,
   courseToYaml,
@@ -37,7 +37,6 @@ import { putCourse, resetCourse, useStore, validCourses } from './store';
 
 const NODE_W = 220;
 const NODE_H = 72;
-const PALETTE = ['#6aa9ff', '#c58bff', '#ff9f6a', '#4fd1c5', '#f6c945', '#ff7aa8', '#9ad46a'];
 
 type CircuitData = {
   node: CourseNode;
@@ -73,12 +72,34 @@ function CircuitNodeView({ data }: NodeProps<Node<CircuitData>>) {
   );
 }
 
-const nodeTypes = { circuit: CircuitNodeView };
+type ModuleData = { title: string; color: string; done: number; total: number; dimmed: boolean; active: boolean; editing: boolean };
+
+/** The labelled area behind a module's nodes. Only the label takes clicks (it zooms to the module). */
+function ModuleBoxView({ data }: NodeProps<Node<ModuleData>>) {
+  const { title, color, done, total, dimmed, active, editing } = data;
+  const complete = !editing && total > 0 && done === total;
+  return (
+    <div
+      className={`module-box ${dimmed ? 'dimmed' : ''} ${active ? 'active' : ''} ${complete ? 'complete' : ''}`}
+      style={{ '--mc': color } as React.CSSProperties}
+    >
+      <div className="mb-label" title={active ? 'Show the whole course' : `Zoom to ${title}`}>
+        <span className="mb-title" title={title}>
+          {title}
+        </span>
+        <span className="mb-count">{editing ? `${total} node${total === 1 ? '' : 's'}` : complete ? '✓' : `${done}/${total}`}</span>
+      </div>
+    </div>
+  );
+}
+
+const nodeTypes = { circuit: CircuitNodeView, module: ModuleBoxView };
+const MODULE_PREFIX = 'module:'; // box node ids; course ids are kebab-case, so these can't clash
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Smooth camera moves. Lives inside <ReactFlow> so it can use its hooks. */
-function GraphCamera({ selectedId, focusKey, focusScope }: { selectedId: string | null; focusKey: string; focusScope: Set<string> | null }) {
+function GraphCamera({ selectedId, focusKey, focusScope }: { selectedId: string | null; focusKey: string; focusScope: string[] | null }) {
   const rf = useReactFlow();
   const first = useRef(true);
 
@@ -90,8 +111,9 @@ function GraphCamera({ selectedId, focusKey, focusScope }: { selectedId: string 
     const t = setTimeout(
       () =>
         void rf.fitView({
-          nodes: focusScope ? [...focusScope].map((id) => ({ id })) : undefined,
+          nodes: focusScope ? focusScope.map((id) => ({ id })) : undefined,
           padding: 0.18,
+          maxZoom: 1.05, // a small module or deadline shouldn't fill the screen
           duration: reducedMotion() ? 0 : 750,
         }),
       isFirst ? 120 : 0, // on first load, wait until nodes have been measured
@@ -127,14 +149,34 @@ function GraphCamera({ selectedId, focusKey, focusScope }: { selectedId: string 
   return null;
 }
 
-function layout(course: Course): Map<string, { x: number; y: number }> {
-  const g = new dagre.graphlib.Graph();
-  g.setGraph({ rankdir: 'TB', nodesep: 40, ranksep: 70 });
+type Box = { id: string; x: number; y: number; w: number; h: number };
+const BOX_PAD = { side: 18, top: 46, bottom: 18 };
+
+/** Places nodes top to bottom along their prerequisites, keeping each module's nodes together. */
+function layout(course: Course): { pos: Map<string, { x: number; y: number }>; boxes: Box[] } {
+  const declared = new Set(course.modules.map((m) => m.id));
+  const used = new Set(course.nodes.flatMap((n) => (n.module && declared.has(n.module) ? [n.module] : [])));
+  const g = new dagre.graphlib.Graph({ compound: used.size > 0 });
+  g.setGraph({ rankdir: 'TB', nodesep: 40, ranksep: used.size ? 84 : 70 });
   g.setDefaultEdgeLabel(() => ({}));
-  for (const n of course.nodes) g.setNode(n.id, { width: NODE_W, height: NODE_H });
+  for (const m of used) g.setNode(MODULE_PREFIX + m, {});
+  for (const n of course.nodes) {
+    g.setNode(n.id, { width: NODE_W, height: NODE_H });
+    if (n.module && used.has(n.module)) g.setParent(n.id, MODULE_PREFIX + n.module);
+  }
   for (const n of course.nodes) for (const r of n.requires) if (g.hasNode(r)) g.setEdge(r, n.id);
   dagre.layout(g);
-  return new Map(course.nodes.map((n) => [n.id, { x: g.node(n.id).x - NODE_W / 2, y: g.node(n.id).y - NODE_H / 2 }]));
+  const pos = new Map(course.nodes.map((n) => [n.id, { x: g.node(n.id).x - NODE_W / 2, y: g.node(n.id).y - NODE_H / 2 }]));
+  // Dagre's own cluster sizes are loose; draw each box tightly around its nodes.
+  const boxes = [...used].map((m) => {
+    const ps = course.nodes.filter((n) => n.module === m).map((n) => pos.get(n.id)!);
+    const x = Math.min(...ps.map((p) => p.x)) - BOX_PAD.side;
+    const y = Math.min(...ps.map((p) => p.y)) - BOX_PAD.top;
+    const w = Math.max(...ps.map((p) => p.x)) + NODE_W + BOX_PAD.side - x;
+    const h = Math.max(...ps.map((p) => p.y)) + NODE_H + BOX_PAD.bottom - y;
+    return { id: m, x, y, w, h };
+  });
+  return { pos, boxes };
 }
 
 /** Replace placeholder ids of new nodes, tasks and modules with readable ones. */
@@ -189,6 +231,7 @@ export function CourseView({ course, selectedId }: { course: Course; selectedId:
   const [saveError, setSaveError] = useState<string | null>(null);
   const [showDeadlines, setShowDeadlines] = useState(false);
   const [preview, setPreview] = useState<Set<string> | null>(null);
+  const [zoomModule, setZoomModule] = useState<string | null>(null);
   const focusKey = `skill-circuits:focus:${course.id}`;
   const [focus, setFocusState] = useState<string | null>(() => localStorage.getItem(focusKey));
   const setFocus = (id: string | null) => {
@@ -227,15 +270,54 @@ export function CourseView({ course, selectedId }: { course: Course; selectedId:
   const scope = preview ?? focused?.scope ?? null;
 
   const statuses = useMemo(() => computeStatuses(shown, progress), [shown, progress]);
-  const positions = useMemo(() => layout(shown), [shown]);
+  const { pos: positions, boxes } = useMemo(() => layout(shown), [shown]);
   const moduleColor = useMemo(() => {
     const m = new Map<string, string>();
-    shown.modules.forEach((mod, i) => m.set(mod.id, mod.color ?? PALETTE[i % PALETTE.length]));
+    shown.modules.forEach((mod, i) => m.set(mod.id, mod.color ?? MODULE_PALETTE[i % MODULE_PALETTE.length]));
     return m;
   }, [shown]);
   const [selectedEdges, setSelectedEdges] = useState<Set<string>>(new Set());
 
-  const nodes: Node<CircuitData>[] = shown.nodes.map((n) => {
+  const moduleStats = shown.modules.map((m) => {
+    const members = shown.nodes.filter((n) => n.module === m.id);
+    return {
+      module: m,
+      members,
+      done: members.filter((n) => statuses.get(n.id) === 'completed').length,
+      color: moduleColor.get(m.id)!,
+    };
+  });
+  const activeModule = moduleStats.find((m) => m.module.id === zoomModule && m.members.length) ?? null;
+  const toggleModule = (id: string) => setZoomModule((z) => (z === id ? null : id));
+
+  const moduleNodes: Node<ModuleData>[] = boxes.map((b) => {
+    const st = moduleStats.find((m) => m.module.id === b.id)!;
+    return {
+      id: MODULE_PREFIX + b.id,
+      type: 'module',
+      position: { x: b.x, y: b.y },
+      style: { width: b.w, height: b.h },
+      width: b.w,
+      height: b.h,
+      zIndex: -1,
+      selectable: false,
+      draggable: false,
+      connectable: false,
+      focusable: false,
+      deletable: false,
+      data: {
+        title: st.module.title,
+        color: st.color,
+        done: st.done,
+        total: st.members.length,
+        dimmed: !editing && scope !== null && !st.members.some((n) => scope.has(n.id)),
+        active: activeModule?.module.id === b.id,
+        editing,
+      },
+    };
+  });
+
+  const circuitNodes: Node<CircuitData>[] = shown.nodes.map((n) => {
     const planned = plan.nodeDates.get(`${course.id}/${n.id}`);
     return {
       id: n.id,
@@ -257,6 +339,15 @@ export function CourseView({ course, selectedId }: { course: Course; selectedId:
       style: { '--d': `${booted ? 0 : Math.min(Math.round(positions.get(n.id)!.y / (NODE_H + 70)) * 70, 900)}ms` } as React.CSSProperties,
     };
   });
+  const nodes: Node[] = [...moduleNodes, ...circuitNodes];
+
+  // What the camera frames: a module chosen in the strip, else the focused deadline, else everything.
+  const cameraKey = activeModule ? `module:${activeModule.module.id}` : editing ? '' : (focused?.deadline.id ?? '');
+  const cameraNodes = activeModule
+    ? [MODULE_PREFIX + activeModule.module.id, ...activeModule.members.map((n) => n.id)]
+    : !editing && focused
+      ? [...focused.scope]
+      : null;
 
   const edges: Edge[] = shown.nodes.flatMap((n) =>
     n.requires.map((r) => {
@@ -428,14 +519,6 @@ export function CourseView({ course, selectedId }: { course: Course; selectedId:
             </>
           ) : (
             <>
-              <div className="legend">
-                {shown.modules.map((m) => (
-                  <span key={m.id}>
-                    <i style={{ background: moduleColor.get(m.id) }} />
-                    {m.title}
-                  </span>
-                ))}
-              </div>
               <div className="muted small">
                 {doneCount}/{shown.nodes.length} done
               </div>
@@ -459,6 +542,35 @@ export function CourseView({ course, selectedId }: { course: Course; selectedId:
           )}
         </div>
       </header>
+      {moduleStats.some((m) => m.members.length) && (
+        <nav className="module-strip" aria-label="Modules">
+          {moduleStats
+            .filter((m) => m.members.length || editing)
+            .map((m, i) => {
+              const total = m.members.length;
+              const complete = !editing && total > 0 && m.done === total;
+              return (
+                <button
+                  key={m.module.id}
+                  className={`module-chip stagger ${activeModule?.module.id === m.module.id ? 'active' : ''} ${complete ? 'complete' : ''}`}
+                  style={{ '--mc': m.color, '--i': i } as React.CSSProperties}
+                  disabled={!total}
+                  title={activeModule?.module.id === m.module.id ? 'Show the whole course' : `Zoom to ${m.module.title}`}
+                  onClick={() => toggleModule(m.module.id)}
+                >
+                  <i className="mc-dot" />
+                  <span className="mc-title">{m.module.title || '(untitled module)'}</span>
+                  <span className="mc-count">{editing ? total : complete ? '✓' : `${m.done}/${total}`}</span>
+                  {!editing && (
+                    <span className="mc-bar">
+                      <span style={{ width: `${total ? (m.done / total) * 100 : 0}%` }} />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+        </nav>
+      )}
       {editing && (saveError || draftIssues.length > 0) && (
         <div className="issue-bar">
           {saveError && <div>{saveError}</div>}
@@ -482,27 +594,27 @@ export function CourseView({ course, selectedId }: { course: Course; selectedId:
             deleteKeyCode={editing ? ['Backspace', 'Delete'] : null}
             onConnect={onConnect}
             onEdgesChange={onEdgesChange}
-            onNodeClick={(_, n) => (location.hash = `#/c/${course.id}/${n.id}`)}
+            onNodeClick={(_, n) =>
+              n.type === 'module' ? toggleModule(n.id.slice(MODULE_PREFIX.length)) : (location.hash = `#/c/${course.id}/${n.id}`)
+            }
             onPaneClick={() => {
               location.hash = `#/c/${course.id}`;
               setSelectedEdges(new Set());
             }}
             proOptions={{ hideAttribution: true }}
           >
-            <GraphCamera
-              selectedId={selectedId}
-              focusKey={editing ? '' : (focused?.deadline.id ?? '')}
-              focusScope={editing ? null : (focused?.scope ?? null)}
-            />
+            <GraphCamera selectedId={selectedId} focusKey={cameraKey} focusScope={cameraNodes} />
             <Background color="#1f2532" gap={26} size={1.4} />
             <Controls showInteractive={false} fitViewOptions={{ padding: 0.15, duration: 600 }} />
             <MiniMap
               pannable
               zoomable
               nodeColor={(n) =>
-                ({ completed: '#3ecf8e', available: '#6aa9ff', 'in-progress': '#f6c945', locked: '#3a3f4d' })[
-                  (n.data as CircuitData).status
-                ]
+                n.type === 'module'
+                  ? 'rgba(255, 255, 255, 0.04)'
+                  : { completed: '#3ecf8e', available: '#6aa9ff', 'in-progress': '#f6c945', locked: '#3a3f4d' }[
+                      (n.data as CircuitData).status
+                    ]
               }
               maskColor="rgba(8,10,15,0.72)"
               style={{ background: '#10141d', width: 170, height: 115 }}

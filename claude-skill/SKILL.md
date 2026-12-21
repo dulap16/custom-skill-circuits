@@ -25,7 +25,8 @@ and a node unlocks once every node it `requires` is complete.
 2. **Ask only what you can't infer**, at most three short questions, then stop
    and wait: the goal and deadline, what they already know, which resources they
    have. If the conversation already answers these, build straight away.
-3. **Plan the graph**: 2–6 modules, nodes with only their direct prerequisites,
+3. **Plan the graph**: 2–6 modules (umbrella concepts, never difficulty levels),
+   nodes with only their direct prerequisites,
    ending in a checkpoint or project. For more than ~25 nodes, show the plan as a
    compact list first and let them adjust it.
 4. **Write the file** `<course-id>.yaml`, where the course id is kebab-case and

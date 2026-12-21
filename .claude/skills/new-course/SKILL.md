@@ -1,0 +1,22 @@
+---
+name: new-course
+description: Create or extend a skill circuit course from a natural-language description of what the owner wants to learn. Use when the owner says they want to learn a subject, prepare for something, or add/change nodes in a course.
+---
+
+# New course
+
+The owner describes what they want to learn: $ARGUMENTS
+
+1. Read `docs/STYLE_GUIDE.md` (all of it, including "Lessons learned") and
+   `docs/COURSE_FORMAT.md`. Skim one existing file in `courses/` for tone.
+2. Check whether a course for this already exists in `courses/`. If so, extend
+   it instead of making a new one, keeping every existing id.
+3. If you don't know the goal/deadline, what they already know, or which
+   resources they have, ask those (at most three short questions) and stop.
+4. Plan the graph first: modules, then nodes with their direct prerequisites,
+   ending in a checkpoint or project. Show the owner the plan as a compact list
+   (module → node titles) only if the course is over ~25 nodes; otherwise write it.
+5. Write `courses/<id>.yaml` following the style guide exactly.
+6. Run `npm run validate` and fix all errors and warnings.
+7. Reply with: the number of nodes and modules, the start nodes, total estimated
+   hours, and anything you were unsure about (e.g. a resource you couldn't verify).

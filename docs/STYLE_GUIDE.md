@@ -1,0 +1,85 @@
+# Skill Circuit style guide
+
+Every course in this repo must read like a TU Delft Skill Circuit: a map of small,
+direct steps where each node tells you exactly what to do and when you're done.
+**Read this whole file before writing or changing a course.** The "Lessons learned"
+section at the bottom is the owner's own feedback and overrides anything above it.
+
+## The feel
+
+- **Direct.** Tasks are instructions, not descriptions. "Read §4.3 of Buttazzo",
+  not "It may be useful to look into rate monotonic scheduling".
+- **Concrete.** Every task names a specific resource and a specific slice of it:
+  chapter/section, video and timestamps, exercise numbers, a URL. If you can't name
+  the exact source, say what to search for and where ("Find and read the 2-page
+  summary of X on Wikipedia"), never "learn about X".
+- **Small.** A node is one idea or one practice block: 30–120 minutes in total.
+  If it takes longer, split it into a chain.
+- **Checkable.** You must be able to tell, honestly, whether a task is done.
+  "Understand X" is not a task. "Explain X out loud in 2 minutes without notes"
+  or "Solve exercises 4.1–4.3" is.
+- **Learn, then do.** Concept nodes are followed by practice. Reading without
+  exercises is the most common failure: every 2–3 concept nodes should feed an
+  exercise node.
+
+## Node rules
+
+- **Title**: the concept or skill as a short noun phrase. "Priority inversion",
+  "Response-time analysis", "Exercises: fixed-priority scheduling". No
+  "Introduction to", no question marks, under 48 characters.
+- **Summary**: one sentence that starts "After this you can ..." and names an
+  ability, not a topic.
+- **Type**:
+  - `concept`: take in one idea (read/watch + a short check).
+  - `exercise`: hands-on problems that use the preceding concepts.
+  - `project`: a build or larger deliverable, may take several sessions.
+  - `checkpoint`: a self-test across a whole module; usually the last node of a
+    module and the prerequisite for the next module.
+- **Tasks**: 2–5 items is typical, never more than 7. Order them in the order you'd
+  do them: take in → check → apply.
+- **Alternatives**: when the same material exists in two forms (lecture video vs.
+  book chapter, paper vs. blog summary), put them in one `anyOf` with a label like
+  "Learn the idea". Don't use `anyOf` for things that are both needed.
+- **Every concept node ends with a check**: a `quiz`, `reflect` or small
+  `exercise` task that proves the idea landed (e.g. "Without notes, write down the
+  three conditions for ... and check against §2.1").
+- **Notes**: only for things that save time: common pitfalls, which part to skip,
+  what to focus on. Two or three lines.
+
+## Task rules
+
+- Starts with a verb: Read, Watch, Solve, Implement, Write, Explain, Draw, Compare.
+- One line. Put the exact reference in the text; put the link in `url`.
+- Always give `kind` and an honest `minutes` estimate (reading technical text is
+  ~10 pages/hour; videos at 1× length plus pauses).
+- Prefer resources the owner already has (course books, lecture recordings) and
+  free, stable ones (official docs, classic papers, well-known lecture series).
+  Never invent a URL. If you're not sure a link exists, leave `url` out and make the
+  text precise enough to find it.
+
+## Graph rules
+
+- One or a few start nodes, flowing towards a final checkpoint or project.
+- `requires` lists only **direct** prerequisites. If C needs B and B needs A, C
+  requires only B.
+- Keep the graph wide where topics are independent, so there's always more than
+  one node available to pick from.
+- Group nodes into 2–6 modules. Modules are colour, not structure: the edges
+  are the structure.
+- A course is typically 10–40 nodes. Bigger goals become several courses.
+
+## Before writing a course, ask the owner (briefly)
+
+1. What's the goal and deadline? (sets depth and size)
+2. What do you already know? (sets start nodes; don't make nodes for known things)
+3. Which resources do you have or prefer? (course book, lectures, papers, docs)
+
+If the owner already answered these, don't ask again; just build.
+
+## Lessons learned
+
+The owner refines the style by trial and error. When they give feedback on a
+course ("too much reading", "tasks too vague", "I like X"), add it here as a dated
+one-line rule, and apply it to the course at hand.
+
+- (none yet)

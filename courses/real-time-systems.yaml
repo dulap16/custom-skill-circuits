@@ -1,0 +1,261 @@
+id: real-time-systems
+title: Real-Time Systems
+description: Scheduling and analysing tasks that must meet deadlines.
+goal: Decide whether a task set is schedulable under RM, DM or EDF, and explain how shared resources break and fix that.
+
+modules:
+  - id: foundations
+    title: Foundations
+  - id: fixed-priority
+    title: Fixed-priority scheduling
+  - id: dynamic-priority
+    title: Dynamic-priority scheduling
+  - id: resources
+    title: Shared resources
+
+nodes:
+  # ---------------------------------------------------------------- foundations
+  - id: what-is-real-time
+    title: What makes a system real-time
+    module: foundations
+    summary: After this you can tell hard, firm and soft real-time apart and say why "fast" is not "real-time".
+    tasks:
+      - label: Learn the idea
+        anyOf:
+          - id: book
+            text: Read Buttazzo, Hard Real-Time Computing Systems (3rd ed.), Chapter 1
+            kind: read
+            minutes: 45
+          - id: lecture
+            text: Watch your course's first lecture on real-time systems
+            kind: watch
+            minutes: 45
+      - id: check
+        text: Without notes, write one example each of a hard, firm and soft real-time task
+        kind: reflect
+        minutes: 10
+
+  - id: task-model
+    title: The task model
+    module: foundations
+    requires: [what-is-real-time]
+    summary: After this you can describe a task by release, computation time, deadline and period, and draw it on a timeline.
+    tasks:
+      - id: read
+        text: Read Buttazzo Chapter 2, the sections on timing constraints and task states
+        kind: read
+        minutes: 50
+      - id: draw
+        text: Draw the timeline of two periodic tasks (C=1,T=4) and (C=2,T=6) over one hyperperiod by hand
+        kind: exercise
+        minutes: 20
+    notes: |
+      Get the notation straight now (C, T, D, r, U); every later node uses it.
+
+  - id: utilization
+    title: Processor utilization
+    module: foundations
+    requires: [task-model]
+    summary: After this you can compute a task set's utilization and explain why U > 1 is never schedulable.
+    tasks:
+      - id: read
+        text: Read the definition of processor utilization factor in Buttazzo Chapter 4 (introduction)
+        kind: read
+        minutes: 20
+      - id: solve
+        text: Compute U for three task sets of your own; say which ones cannot be scheduled by any algorithm
+        kind: exercise
+        minutes: 20
+
+  - id: checkpoint-foundations
+    title: "Checkpoint: foundations"
+    type: checkpoint
+    module: foundations
+    requires: [utilization]
+    summary: After this you can model any periodic workload with the standard notation without looking it up.
+    tasks:
+      - id: explain
+        text: Explain to an imaginary colleague, in 3 minutes and without notes, C, T, D, U and hyperperiod
+        kind: reflect
+        minutes: 10
+      - id: quiz
+        text: Solve the end-of-chapter exercises of Buttazzo Chapter 2 and check the ones you got wrong
+        kind: quiz
+        minutes: 45
+
+  # ---------------------------------------------------------- fixed priority
+  - id: rate-monotonic
+    title: Rate monotonic scheduling
+    module: fixed-priority
+    requires: [checkpoint-foundations]
+    summary: After this you can assign RM priorities and apply the Liu & Layland utilization bound.
+    tasks:
+      - label: Learn the idea
+        anyOf:
+          - id: book
+            text: Read Buttazzo §4.3 "Rate Monotonic Scheduling"
+            kind: read
+            minutes: 45
+          - id: paper
+            text: Read Liu & Layland (1973), "Scheduling Algorithms for Multiprogramming in a Hard-Real-Time Environment", sections on fixed priority
+            kind: read
+            minutes: 60
+      - id: bound
+        text: Compute the bound n(2^(1/n) - 1) for n = 1..5 and its limit
+        kind: exercise
+        minutes: 10
+    notes: |
+      The bound is sufficient, not necessary: a set above it may still be schedulable.
+      That gap is why the next nodes exist.
+
+  - id: deadline-monotonic
+    title: Deadline monotonic scheduling
+    module: fixed-priority
+    requires: [rate-monotonic]
+    summary: After this you can explain when DM beats RM (deadlines shorter than periods).
+    tasks:
+      - id: read
+        text: Read Buttazzo §4.5 "Deadline Monotonic"
+        kind: read
+        minutes: 30
+      - id: example
+        text: Construct a 2-task set that RM misses but DM schedules
+        kind: exercise
+        minutes: 20
+
+  - id: response-time-analysis
+    title: Response-time analysis
+    module: fixed-priority
+    requires: [rate-monotonic]
+    summary: After this you can compute worst-case response times exactly with the RTA recurrence.
+    tasks:
+      - id: read
+        text: Read the response-time analysis part of Buttazzo §4.5
+        kind: read
+        minutes: 40
+      - id: iterate
+        text: Run the RTA iteration by hand for a 3-task set until it converges
+        kind: exercise
+        minutes: 30
+      - id: code
+        text: Implement RTA as a small script and check it against your hand result
+        kind: build
+        minutes: 45
+
+  - id: exercises-fixed-priority
+    title: "Exercises: fixed-priority scheduling"
+    type: exercise
+    module: fixed-priority
+    requires: [deadline-monotonic, response-time-analysis]
+    summary: After this you can decide schedulability under RM/DM using the bound and RTA, and know which to use when.
+    tasks:
+      - id: book
+        text: Solve the end-of-chapter exercises of Buttazzo Chapter 4 on RM and DM
+        kind: exercise
+        minutes: 90
+      - id: past-exam
+        text: Solve one fixed-priority question from a past exam of your course
+        kind: exercise
+        minutes: 30
+
+  # --------------------------------------------------------- dynamic priority
+  - id: edf
+    title: Earliest deadline first
+    module: dynamic-priority
+    requires: [checkpoint-foundations]
+    summary: After this you can schedule a task set with EDF and state its exact test U ≤ 1 (for D = T).
+    tasks:
+      - id: read
+        text: Read Buttazzo §4.4 "Earliest Deadline First"
+        kind: read
+        minutes: 40
+      - id: timeline
+        text: Draw the RM and the EDF schedule of the same set with U = 0.95 and mark where RM misses
+        kind: exercise
+        minutes: 30
+
+  - id: processor-demand
+    title: Processor demand criterion
+    module: dynamic-priority
+    requires: [edf]
+    summary: After this you can test EDF schedulability when deadlines are shorter than periods.
+    tasks:
+      - id: read
+        text: Read Buttazzo §4.6 on EDF with constrained deadlines (processor demand)
+        kind: read
+        minutes: 50
+      - id: solve
+        text: Apply the demand bound function to a 3-task set with D < T at every absolute deadline up to L
+        kind: exercise
+        minutes: 40
+
+  - id: rm-vs-edf
+    title: RM vs EDF
+    module: dynamic-priority
+    requires: [exercises-fixed-priority, processor-demand]
+    summary: After this you can argue which scheduler to pick for a given system, including overhead and overload behaviour.
+    tasks:
+      - id: read
+        text: "Read Buttazzo, \"Rate Monotonic vs. EDF: Judgment Day\" (Real-Time Systems journal, 2005)"
+        kind: read
+        minutes: 50
+      - id: write
+        text: Write a half-page comparison table (schedulability, overhead, overload, implementation)
+        kind: reflect
+        minutes: 20
+
+  # ---------------------------------------------------------------- resources
+  - id: priority-inversion
+    title: Priority inversion
+    module: resources
+    requires: [rate-monotonic]
+    summary: After this you can show how a shared lock lets a medium-priority task block a high-priority one.
+    tasks:
+      - label: Learn the idea
+        anyOf:
+          - id: book
+            text: Read the priority inversion section at the start of Buttazzo Chapter 7
+            kind: read
+            minutes: 30
+          - id: pathfinder
+            text: Read Mike Jones' write-up "What really happened on Mars?" (Mars Pathfinder, 1997)
+            kind: read
+            minutes: 20
+      - id: draw
+        text: Draw a 3-task timeline that shows unbounded priority inversion
+        kind: exercise
+        minutes: 20
+
+  - id: resource-protocols
+    title: Resource access protocols
+    module: resources
+    requires: [priority-inversion, response-time-analysis]
+    summary: After this you can apply PIP, PCP and SRP, compute blocking times, and add them to RTA.
+    tasks:
+      - id: pip
+        text: Read Buttazzo Chapter 7 on the Priority Inheritance Protocol
+        kind: read
+        minutes: 45
+      - id: pcp
+        text: Read Buttazzo Chapter 7 on the Priority Ceiling Protocol and the Stack Resource Policy
+        kind: read
+        minutes: 60
+      - id: blocking
+        text: Compute the blocking term B for each task of a 3-task, 2-resource example under PCP
+        kind: exercise
+        minutes: 40
+
+  - id: final-checkpoint
+    title: "Checkpoint: schedulability end to end"
+    type: checkpoint
+    requires: [rm-vs-edf, resource-protocols]
+    summary: After this you can take any periodic task set with shared resources and decide, with proof, whether it meets its deadlines.
+    tasks:
+      - id: exam
+        text: Solve a full past exam of your course under exam conditions
+        kind: quiz
+        minutes: 120
+      - id: review
+        text: For every mistake, write which node it belongs to and redo that node's check task
+        kind: reflect
+        minutes: 30

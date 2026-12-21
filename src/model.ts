@@ -1,0 +1,256 @@
+// Course data model, parsing, validation and progress logic.
+// Shared by the web app and by `npm run validate`, so the rules live in one place.
+import { parse as parseYaml } from 'yaml';
+
+export const TASK_KINDS = ['read', 'watch', 'exercise', 'practice', 'build', 'reflect', 'quiz'] as const;
+export type TaskKind = (typeof TASK_KINDS)[number];
+
+export const NODE_TYPES = ['concept', 'exercise', 'project', 'checkpoint'] as const;
+export type NodeType = (typeof NODE_TYPES)[number];
+
+export interface Task {
+  id: string;
+  text: string;
+  kind?: TaskKind;
+  minutes?: number;
+  url?: string;
+}
+
+/** Satisfied when ANY one of its options is checked. */
+export interface AnyOfGroup {
+  label?: string;
+  anyOf: Task[];
+}
+
+export type TaskItem = Task | AnyOfGroup;
+
+export interface CourseNode {
+  id: string;
+  title: string;
+  summary?: string;
+  type: NodeType;
+  module?: string;
+  requires: string[];
+  tasks: TaskItem[];
+  notes?: string;
+}
+
+export interface Module {
+  id: string;
+  title: string;
+  color?: string;
+}
+
+export interface Course {
+  id: string;
+  title: string;
+  description?: string;
+  goal?: string;
+  modules: Module[];
+  nodes: CourseNode[];
+}
+
+export const isGroup = (item: TaskItem): item is AnyOfGroup => 'anyOf' in item;
+
+export const allTasks = (node: CourseNode): Task[] =>
+  node.tasks.flatMap((item) => (isGroup(item) ? item.anyOf : [item]));
+
+// ---------------------------------------------------------------- parsing
+
+export interface Issue {
+  level: 'error' | 'warning';
+  where: string;
+  message: string;
+}
+
+const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** Parse YAML text into a Course and report problems. Never throws. */
+export function parseCourse(text: string, source = 'course'): { course: Course | null; issues: Issue[] } {
+  const issues: Issue[] = [];
+  const err = (where: string, message: string) => issues.push({ level: 'error', where, message });
+  const warn = (where: string, message: string) => issues.push({ level: 'warning', where, message });
+
+  let raw: any;
+  try {
+    raw = parseYaml(text);
+  } catch (e) {
+    err(source, `YAML does not parse: ${(e as Error).message}`);
+    return { course: null, issues };
+  }
+  if (!raw || typeof raw !== 'object') {
+    err(source, 'file is empty or not a mapping');
+    return { course: null, issues };
+  }
+
+  const str = (v: unknown) => (typeof v === 'string' ? v.trim() : undefined);
+
+  const course: Course = {
+    id: str(raw.id) ?? '',
+    title: str(raw.title) ?? '',
+    description: str(raw.description),
+    goal: str(raw.goal),
+    modules: [],
+    nodes: [],
+  };
+  if (!ID_RE.test(course.id)) err(source, `course id "${course.id}" must be kebab-case`);
+  if (!course.title) err(source, 'course needs a title');
+
+  for (const [i, m] of (Array.isArray(raw.modules) ? raw.modules : []).entries()) {
+    const mod: Module = { id: str(m?.id) ?? '', title: str(m?.title) ?? '', color: str(m?.color) };
+    if (!ID_RE.test(mod.id)) err(`${source} modules[${i}]`, `module id "${mod.id}" must be kebab-case`);
+    if (!mod.title) err(`${source} modules[${i}]`, 'module needs a title');
+    course.modules.push(mod);
+  }
+  const moduleIds = new Set(course.modules.map((m) => m.id));
+
+  const parseTask = (t: any, where: string, seen: Set<string>): Task | null => {
+    if (!t || typeof t !== 'object') {
+      err(where, 'task must be a mapping with id and text');
+      return null;
+    }
+    const task: Task = { id: str(t.id) ?? '', text: str(t.text) ?? '' };
+    if (!ID_RE.test(task.id)) err(where, `task id "${task.id}" must be kebab-case`);
+    else if (seen.has(task.id)) err(where, `duplicate task id "${task.id}" in this node`);
+    seen.add(task.id);
+    if (!task.text) err(where, 'task needs text');
+    if (t.kind !== undefined) {
+      if ((TASK_KINDS as readonly string[]).includes(t.kind)) task.kind = t.kind;
+      else err(where, `kind "${t.kind}" is not one of ${TASK_KINDS.join(', ')}`);
+    } else warn(where, `task "${task.id}" has no kind`);
+    if (t.minutes !== undefined) {
+      if (typeof t.minutes === 'number' && t.minutes > 0) task.minutes = t.minutes;
+      else err(where, 'minutes must be a positive number');
+    } else warn(where, `task "${task.id}" has no minutes estimate`);
+    if (t.url !== undefined) task.url = str(t.url);
+    if (task.text.length > 140) warn(where, `task "${task.id}" text is long (${task.text.length} chars); keep it to one direct line`);
+    return task;
+  };
+
+  const rawNodes = Array.isArray(raw.nodes) ? raw.nodes : [];
+  if (rawNodes.length === 0) err(source, 'course has no nodes');
+  const nodeIds = new Set<string>();
+
+  for (const [i, n] of rawNodes.entries()) {
+    const where = `${source} node "${str(n?.id) ?? i}"`;
+    const node: CourseNode = {
+      id: str(n?.id) ?? '',
+      title: str(n?.title) ?? '',
+      summary: str(n?.summary),
+      type: 'concept',
+      module: str(n?.module),
+      requires: Array.isArray(n?.requires) ? n.requires.map(String) : [],
+      tasks: [],
+      notes: str(n?.notes),
+    };
+    if (!ID_RE.test(node.id)) err(where, `node id "${node.id}" must be kebab-case`);
+    else if (nodeIds.has(node.id)) err(where, `duplicate node id "${node.id}"`);
+    nodeIds.add(node.id);
+    if (!node.title) err(where, 'node needs a title');
+    if (node.title.length > 48) warn(where, `title is long (${node.title.length} chars); aim for under 48`);
+    if (n?.type !== undefined) {
+      if ((NODE_TYPES as readonly string[]).includes(n.type)) node.type = n.type;
+      else err(where, `type "${n.type}" is not one of ${NODE_TYPES.join(', ')}`);
+    }
+    if (node.module && !moduleIds.has(node.module)) err(where, `module "${node.module}" is not declared under modules`);
+    if (!node.summary) warn(where, 'node has no summary (the "after this you can..." line)');
+
+    const seen = new Set<string>();
+    for (const [j, item] of (Array.isArray(n?.tasks) ? n.tasks : []).entries()) {
+      const tw = `${where} tasks[${j}]`;
+      if (item && typeof item === 'object' && 'anyOf' in item) {
+        const opts = Array.isArray(item.anyOf) ? item.anyOf : [];
+        if (opts.length < 2) err(tw, 'anyOf needs at least two options');
+        const parsed = opts.map((o: any, k: number) => parseTask(o, `${tw}.anyOf[${k}]`, seen)).filter(Boolean) as Task[];
+        node.tasks.push({ label: str(item.label), anyOf: parsed });
+      } else {
+        const t = parseTask(item, tw, seen);
+        if (t) node.tasks.push(t);
+      }
+    }
+    if (node.tasks.length === 0) err(where, 'node has no tasks');
+    if (node.tasks.length > 7) warn(where, `node has ${node.tasks.length} tasks; consider splitting it`);
+    course.nodes.push(node);
+  }
+
+  for (const node of course.nodes) {
+    for (const r of node.requires) {
+      if (!nodeIds.has(r)) err(`${source} node "${node.id}"`, `requires unknown node "${r}"`);
+      if (r === node.id) err(`${source} node "${node.id}"`, 'node requires itself');
+    }
+  }
+
+  const cycle = findCycle(course.nodes);
+  if (cycle) err(source, `prerequisite cycle: ${cycle.join(' -> ')}`);
+
+  const roots = course.nodes.filter((n) => n.requires.length === 0);
+  if (course.nodes.length > 0 && roots.length === 0) err(source, 'no starting node (every node has prerequisites)');
+
+  return { course: issues.some((i) => i.level === 'error') ? null : course, issues };
+}
+
+function findCycle(nodes: CourseNode[]): string[] | null {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const state = new Map<string, 'visiting' | 'done'>();
+  const stack: string[] = [];
+  const visit = (id: string): string[] | null => {
+    if (state.get(id) === 'done') return null;
+    if (state.get(id) === 'visiting') return [...stack.slice(stack.indexOf(id)), id];
+    state.set(id, 'visiting');
+    stack.push(id);
+    for (const r of byId.get(id)?.requires ?? []) {
+      if (!byId.has(r)) continue;
+      const c = visit(r);
+      if (c) return c;
+    }
+    stack.pop();
+    state.set(id, 'done');
+    return null;
+  };
+  for (const n of nodes) {
+    const c = visit(n.id);
+    if (c) return c;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- progress
+
+/** Checked tasks, keyed "nodeId/taskId", value = ISO time it was checked. */
+export type Progress = Record<string, string>;
+
+export const taskKey = (nodeId: string, taskId: string) => `${nodeId}/${taskId}`;
+
+export type NodeStatus = 'locked' | 'available' | 'in-progress' | 'completed';
+
+export function itemDone(node: CourseNode, item: TaskItem, progress: Progress): boolean {
+  if (isGroup(item)) return item.anyOf.some((t) => progress[taskKey(node.id, t.id)]);
+  return Boolean(progress[taskKey(node.id, item.id)]);
+}
+
+export function nodeComplete(node: CourseNode, progress: Progress): boolean {
+  return node.tasks.every((item) => itemDone(node, item, progress));
+}
+
+export function computeStatuses(course: Course, progress: Progress): Map<string, NodeStatus> {
+  const done = new Map(course.nodes.map((n) => [n.id, nodeComplete(n, progress)]));
+  const out = new Map<string, NodeStatus>();
+  for (const n of course.nodes) {
+    if (done.get(n.id)) out.set(n.id, 'completed');
+    else if (!n.requires.every((r) => done.get(r))) out.set(n.id, 'locked');
+    else if (allTasks(n).some((t) => progress[taskKey(n.id, t.id)])) out.set(n.id, 'in-progress');
+    else out.set(n.id, 'available');
+  }
+  return out;
+}
+
+/** Minutes left on the cheapest path through the node's remaining items. */
+export function minutesRemaining(node: CourseNode, progress: Progress): number {
+  let sum = 0;
+  for (const item of node.tasks) {
+    if (itemDone(node, item, progress)) continue;
+    if (isGroup(item)) sum += Math.min(...item.anyOf.map((t) => t.minutes ?? 0));
+    else sum += item.minutes ?? 0;
+  }
+  return sum;
+}

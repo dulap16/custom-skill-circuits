@@ -20,7 +20,7 @@ nodes:
       - id: late
         text: "Before reading: an airbag and a video call both get a result 50 ms late. Write down what goes wrong in each and why it differs"
         kind: exercise
-        minutes: 10
+        minutes: 5
       - label: Learn the idea
         anyOf:
           - id: book
@@ -35,16 +35,6 @@ nodes:
         text: Without notes, write one example each of a hard, firm and soft real-time task
         kind: reflect
         minutes: 10
-      - id: explain
-        text: Explain why a faster processor doesn't by itself make a system real-time
-        kind: explain
-        minutes: 15
-        points:
-          - A result is only correct if it also arrives in time, so a right answer that comes too late can be as bad as a wrong one
-          - Fast describes the usual case, but a deadline guarantee is about the worst case, because a single late result can be the one that matters
-          - A faster processor shortens the work, but waiting for other tasks, locks and interrupts still varies, so without an analysis of the worst case there is still no guarantee
-          - Hard, firm and soft differ in what a late result costs (damage, a useless result, a less useful one), which decides how strong the guarantee must be
-          - "Real-time doesn't mean quick: a deadline of an hour can be hard, and a very fast system can have no guarantee at all"
 
   - id: task-model
     title: The task model
@@ -55,7 +45,7 @@ nodes:
       - id: describe
         text: "Before reading: describe a sensor task that keeps coming back, using as few numbers as possible, so that a stranger could schedule it"
         kind: exercise
-        minutes: 10
+        minutes: 5
       - id: read
         text: Read Buttazzo Chapter 2, the sections on timing constraints and task states
         kind: read
@@ -74,7 +64,7 @@ nodes:
       - id: how-busy
         text: "Before reading: one task needs 1 ms every 4 ms, another 2 ms every 6 ms. How busy is the processor, and how much more could it take?"
         kind: exercise
-        minutes: 10
+        minutes: 5
       - id: read
         text: Read the definition of processor utilization factor in Buttazzo Chapter 4 (introduction)
         kind: read
@@ -83,15 +73,6 @@ nodes:
         text: Compute U for three task sets of your own; say which ones cannot be scheduled by any algorithm
         kind: exercise
         minutes: 20
-      - id: explain
-        text: Explain why no algorithm can schedule a set with U above 1, and why U below 1 is still not a promise
-        kind: explain
-        minutes: 15
-        points:
-          - C/T is the share of the processor a task needs in the long run, because it asks for C time units in every period T; U adds up those shares
-          - One processor does at most one unit of work per unit of time, so with U above 1 the tasks ask for more than the time there is in every hyperperiod, and the leftover work grows whatever the order
-          - U is a long-run average, but a deadline is about one particular moment, so work can pile up and be late even though it fits on average
-          - So U at most 1 is necessary but not enough by itself; whether it is enough depends on the scheduler and on how the deadlines relate to the periods
 
   - id: checkpoint-foundations
     title: "Checkpoint: foundations"
@@ -152,7 +133,7 @@ nodes:
       - id: predict
         text: "Before reading: a task with a long period must finish soon after release. Say what RM does to it and how you'd fix that"
         kind: exercise
-        minutes: 10
+        minutes: 5
       - id: read
         text: Read Buttazzo §4.5 "Deadline Monotonic"
         kind: read
@@ -161,16 +142,6 @@ nodes:
         text: Construct a 2-task set that RM misses but DM schedules
         kind: exercise
         minutes: 20
-      - id: explain
-        text: Explain why the deadline, not the period, should set the priority once deadlines are shorter than periods
-        kind: explain
-        minutes: 15
-        points:
-          - The period says how often a task comes back, the deadline says how urgent it is; RM is only sure to be the best fixed order when the two are equal
-          - RM puts a long-period, short-deadline task at the bottom, where shorter-period tasks can push it past its deadline
-          - "Why DM is optimal: if a working order has the longer deadline just above the shorter one, swapping them keeps both on time, because the later one still finishes within the shorter deadline"
-          - With deadline = period, DM and RM give the same order
-          - The C/T utilization bound no longer proves a set safe, because work is due before the period ends
 
   - id: response-time-analysis
     title: Response-time analysis
@@ -288,7 +259,7 @@ nodes:
       - id: choose
         text: "Before reading: pick RM or EDF for a car's brake controller, then write the three strongest arguments against your own choice"
         kind: exercise
-        minutes: 10
+        minutes: 5
       - id: read
         text: 'Read Buttazzo, "Rate Monotonic vs. EDF: Judgment Day" (Real-Time Systems journal, 2005)'
         kind: read
@@ -297,16 +268,6 @@ nodes:
         text: Write a half-page comparison table (schedulability, overhead, overload, implementation)
         kind: reflect
         minutes: 20
-      - id: explain
-        text: Explain why many systems still use RM although EDF can load the processor more
-        kind: explain
-        minutes: 15
-        points:
-          - "The main reason is practical: most kernels offer fixed priorities, and RM needs nothing more because a task's priority never changes, while EDF needs a queue ordered by the deadline of each job"
-          - "EDF's extra bookkeeping doesn't make it slower overall: it usually preempts less, because a newly released job interrupts only if its deadline is earlier"
-          - In overload RM protects the tasks with the shortest periods, which aren't necessarily the important ones, and can starve the rest; under EDF the lateness can spread to any task
-          - The extra load matters less than the bounds suggest, because the RM bound is a worst case and many real sets are schedulable well above it
-          - "It's a mistake to call RM predictable and EDF not: when either test passes, all deadlines are guaranteed"
 
   - id: priority-inversion
     title: Priority inversion
@@ -332,15 +293,6 @@ nodes:
         text: Draw a 3-task timeline that shows unbounded priority inversion
         kind: exercise
         minutes: 20
-      - id: explain
-        text: Explain why waiting for the lock holder is normal, but waiting while other tasks preempt that holder has no bound
-        kind: explain
-        minutes: 15
-        points:
-          - H has to wait for L's critical section, because taking the lock halfway would leave the shared data inconsistent; that wait is at most the length of the critical section
-          - A medium task M preempts L because the scheduler only compares M with L and doesn't take into account that H is waiting for L, so M in effect runs ahead of H
-          - That extra wait depends on how much medium-priority work arrives, not on the length of the critical section, so the lock's code gives no bound on it
-          - Shorter critical sections don't fix it, because L can still be preempted in the middle of one; L has to be allowed to finish while H waits
 
   - id: resource-protocols
     title: Resource access protocols

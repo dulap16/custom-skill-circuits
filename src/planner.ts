@@ -3,13 +3,16 @@
 // 1. Deadlines from all courses are handled earliest first (they share one daily budget).
 // 2. A deadline's scope is its target nodes plus every unfinished node they depend on.
 // 3. Unfinished tasks in scope are queued in prerequisite order (ties: order in the file).
+//    Optional nodes and tasks are left out, unless a deadline targets the optional node itself.
 // 4. The queue is poured into days, each holding as many minutes as schedule.yaml allows.
 //    Today's budget is reduced by what you already checked off today.
 // Recomputed on every change, so missed work simply rolls forward.
 import {
+  blockers,
   isGroup,
   itemDone,
   nodeComplete,
+  requiredItems,
   taskKey,
   type Course,
   type CourseNode,
@@ -38,6 +41,7 @@ export interface DoneEntry {
   node: CourseNode;
   task: Task;
   minutes: number;
+  extra: boolean; // optional work: shown, but doesn't use up the day's budget
 }
 
 export interface PlanDay {
@@ -46,6 +50,7 @@ export interface PlanDay {
   planned: number;
   items: PlanItem[];
   done: DoneEntry[]; // only filled for today
+  doneMinutes: number; // minutes of `done` that count towards the budget
 }
 
 export interface DeadlineStatus {
@@ -72,7 +77,7 @@ export interface Plan {
 export const itemMinutes = (item: TaskItem) =>
   isGroup(item) ? Math.min(...item.anyOf.map((t) => t.minutes ?? DEFAULT_MINUTES)) : (item.minutes ?? DEFAULT_MINUTES);
 
-/** Target nodes plus all their (transitive) prerequisites. */
+/** Target nodes plus everything they (transitively) need; optional nodes only when targeted. */
 export function deadlineScope(course: Course, d: Deadline): Set<string> {
   const byId = new Map(course.nodes.map((n) => [n.id, n]));
   const out = new Set<string>();
@@ -81,7 +86,7 @@ export function deadlineScope(course: Course, d: Deadline): Set<string> {
     const id = stack.pop()!;
     if (out.has(id) || !byId.has(id)) continue;
     out.add(id);
-    stack.push(...byId.get(id)!.requires);
+    stack.push(...blockers(byId.get(id)!, byId));
   }
   return out;
 }
@@ -91,11 +96,15 @@ export function doneOn(courses: Course[], progress: Record<string, Progress>, da
   const out: DoneEntry[] = [];
   for (const c of courses) {
     const p = progress[c.id] ?? {};
+    const targets = new Set(c.deadlines.flatMap((d) => d.nodes));
     for (const n of c.nodes)
       for (const item of n.tasks)
         for (const t of isGroup(item) ? item.anyOf : [item]) {
           const at = p[taskKey(n.id, t.id)];
-          if (at && localDate(at) === date) out.push({ courseId: c.id, node: n, task: t, minutes: t.minutes ?? DEFAULT_MINUTES });
+          if (at && localDate(at) === date) {
+            const extra = Boolean(item.optional || (n.optional && !targets.has(n.id)));
+            out.push({ courseId: c.id, node: n, task: t, minutes: t.minutes ?? DEFAULT_MINUTES, extra });
+          }
         }
   }
   return out;
@@ -127,10 +136,11 @@ export function buildPlan(
     const scope = deadlineScope(c, d);
     const todo = c.nodes.filter((n) => scope.has(n.id) && !nodeComplete(n, p) && !scheduled.has(`${c.id}/${n.id}`));
     // Kahn's algorithm, picking the earliest node in file order whenever there is a choice.
+    const byId = new Map(c.nodes.map((n) => [n.id, n]));
     const pending = new Set(todo.map((n) => n.id));
     const ordered: CourseNode[] = [];
     while (pending.size) {
-      const next = todo.find((n) => pending.has(n.id) && n.requires.every((r) => !pending.has(r)));
+      const next = todo.find((n) => pending.has(n.id) && [...n.requires, ...blockers(n, byId)].every((r) => !pending.has(r)));
       if (!next) break; // cycle; validation prevents this
       pending.delete(next.id);
       ordered.push(next);
@@ -138,7 +148,7 @@ export function buildPlan(
     let remaining = 0;
     for (const n of ordered) {
       scheduled.add(`${c.id}/${n.id}`);
-      for (const item of n.tasks) {
+      for (const item of requiredItems(n)) {
         if (itemDone(n, item, p)) continue;
         const m = itemMinutes(item);
         remaining += m;
@@ -160,14 +170,15 @@ export function buildPlan(
 
   // Pour the queue into days.
   const done = doneOn(courses, progress, start);
+  const doneMinutes = done.reduce((s, e) => s + (e.extra ? 0 : e.minutes), 0);
   const days: PlanDay[] = [];
   const partsOf = new Map<Queued, PlanItem[]>();
   let qi = 0;
   for (let i = 0; i < HORIZON && qi < queue.length; i++) {
     const date = addDays(start, i);
     const budget = budgetOn(availability, date);
-    const day: PlanDay = { date, budget, planned: 0, items: [], done: i === 0 ? done : [] };
-    let room = budget - (i === 0 ? done.reduce((s, e) => s + e.minutes, 0) : 0);
+    const day: PlanDay = { date, budget, planned: 0, items: [], done: i === 0 ? done : [], doneMinutes: i === 0 ? doneMinutes : 0 };
+    let room = budget - day.doneMinutes;
     while (qi < queue.length && room > 0) {
       const q = queue[qi];
       let chunk: number;
@@ -184,7 +195,7 @@ export function buildPlan(
     }
     days.push(day);
   }
-  if (days.length === 0) days.push({ date: start, budget: budgetOn(availability, start), planned: 0, items: [], done });
+  if (days.length === 0) days.push({ date: start, budget: budgetOn(availability, start), planned: 0, items: [], done, doneMinutes });
   for (const parts of partsOf.values())
     if (parts.length > 1) parts.forEach((p, i) => (p.part = { index: i + 1, count: parts.length }));
 

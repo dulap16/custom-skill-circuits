@@ -44,6 +44,18 @@ nodes:
         minutes: 20
         points:                  # explain tasks only: what a full explanation must contain
           - A task's worst case is being released together with every higher-priority task, because ...
+      - id: story
+        text: What really happened on Mars?
+        kind: read
+        minutes: 15
+        url: https://...
+        optional: true           # extra; also allowed on a whole anyOf (not on one option)
+
+  - id: more-practice
+    title: Some more practice?
+    optional: true               # the whole node is extra; its tasks need no optional of their own
+    requires: [rate-monotonic]
+    # why, tasks, ... as usual
 ```
 
 ## Semantics
@@ -52,6 +64,10 @@ nodes:
   when checked; an `anyOf` group is done when at least one of its options is checked.
 - A **node unlocks** when every node in `requires` is complete (topological order).
   Nodes with no `requires` are available from the start.
+- **Optional** tasks are shown under "Going further" and aren't needed to complete the
+  node. **Optional** nodes get an "Optional" tag and never lock anything: a node that
+  `requires` one shows the arrow, but only waits for whatever the optional node itself
+  requires. Neither counts in the progress numbers.
 - Status shown in the graph: locked (grey), available (blue glow), in progress
   (amber), completed (green). Edges turn green once their source is complete.
 - Progress is stored in the browser per course as `"<node-id>/<task-id>"` keys.
@@ -73,7 +89,8 @@ nodes:
 ## Deadlines and the daily plan
 
 - A deadline's **scope** is its target nodes plus everything they (transitively)
-  require. List only the targets.
+  require. List only the targets. Optional nodes and tasks are left out, unless you
+  list the optional node itself as a target.
 - `schedule.yaml` (repo root) says how many minutes you can study each weekday,
   plus per-date exceptions (`overrides: {"2026-12-24": 0}` = day off).
 - The plan handles deadlines from all courses earliest-first with one shared daily
@@ -82,7 +99,7 @@ nodes:
   a task longer than a whole day is split into parts). An `anyOf` counts as its
   cheapest option; a task without `minutes` counts as 30.
 - It is recomputed from current progress every time, so missed work rolls forward.
-  Today's budget is reduced by the tasks you already checked off today.
+  Today's budget is reduced by the tasks you already checked off today (not by extras).
 
 ## Editing in the app
 
@@ -96,7 +113,8 @@ above, so YAML comments in a course file are dropped on the first save from the 
 - ids are kebab-case; course id equals the file name.
 - node ids unique; task ids unique within their node.
 - every `requires` points at an existing node; no cycles; at least one start node.
-- every node has at least one task; every `anyOf` has at least two options.
+- every node has at least one task that isn't optional; at least one node isn't optional.
+- every `anyOf` has at least two options.
 - `kind` and `type` come from the lists above; `minutes` is a positive number.
 - deadline dates are YYYY-MM-DD and every deadline node exists.
 
@@ -106,5 +124,7 @@ above, so YAML comments in a course file are dropped on the first save from the 
 - every task has `kind` and `minutes`; every node has a `why` (1–2 sentences, under 300 chars).
 - node fields other than id, title, type, module, requires, why and tasks are ignored
   and not shown (e.g. `notes`, `summary`): put that content in `why` or a task.
+- links go to the page itself, not to search results, and at least half of the things to
+  read or watch have one (an `anyOf` counts once).
 - node titles under 48 characters; task text under 140 characters.
 - at most 7 items per node.

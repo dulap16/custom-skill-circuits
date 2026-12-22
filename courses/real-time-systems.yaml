@@ -20,10 +20,10 @@ nodes:
   - id: what-is-real-time
     title: What makes a system real-time
     module: foundations
-    why: Everything in this course rests on the difference between meeting deadlines and being fast; this gives you hard, firm and soft real-time as the vocabulary for the rest.
+    why: An airbag that fires perfectly but late is useless. This is where being correct starts to include being on time.
     tasks:
       - id: late
-        text: "Before reading: an airbag and a video call both get a result 50 ms late. Write down what goes wrong in each and why it differs"
+        text: "Before reading: an airbag and a video call both get a result 50 ms late. What goes wrong in each, and why does it differ?"
         kind: exercise
         minutes: 5
       - label: Learn the idea
@@ -37,26 +37,32 @@ nodes:
             kind: watch
             minutes: 45
       - id: check
-        text: Without notes, write one example each of a hard, firm and soft real-time task
+        text: "From memory: your own example of a hard, a firm and a soft real-time task"
         kind: reflect
         minutes: 10
+      - id: patriot
+        text: "A clock off by a third of a second: the Patriot missile bug"
+        kind: read
+        minutes: 10
+        url: https://cs.unc.edu/~smp/COMP205/LECTURES/ERROR/lec23/node4.html
+        optional: true
 
   - id: task-model
     title: The task model
     module: foundations
     requires: [what-is-real-time]
-    why: Every later node uses this notation (C, T, D, r, U), so getting it automatic now makes every scheduling test readable instead of a wall of symbols.
+    why: Every scheduling question starts by describing the tasks in the same few numbers. Once that is second nature, the rest reads easily.
     tasks:
       - id: describe
         text: "Before reading: describe a sensor task that keeps coming back, using as few numbers as possible, so that a stranger could schedule it"
         kind: exercise
         minutes: 5
       - id: read
-        text: Read Buttazzo Chapter 2, the sections on timing constraints and task states
+        text: "Read Buttazzo Chapter 2: timing constraints and task states"
         kind: read
         minutes: 50
       - id: draw
-        text: Draw the timeline of two periodic tasks (C=1,T=4) and (C=2,T=6) over one hyperperiod by hand
+        text: Draw (C=1, T=4) and (C=2, T=6) on one timeline until the pattern repeats
         kind: exercise
         minutes: 20
 
@@ -64,18 +70,18 @@ nodes:
     title: Processor utilization
     module: foundations
     requires: [task-model]
-    why: "Utilization is the first and cheapest check on any task set: above 1 nothing can schedule it, and both the RM and EDF tests are stated in terms of it."
+    why: One quick sum tells you whether a processor is hopelessly overbooked. It's always the first thing to check.
     tasks:
       - id: how-busy
         text: "Before reading: one task needs 1 ms every 4 ms, another 2 ms every 6 ms. How busy is the processor, and how much more could it take?"
         kind: exercise
         minutes: 5
       - id: read
-        text: Read the definition of processor utilization factor in Buttazzo Chapter 4 (introduction)
+        text: Read the start of Buttazzo Chapter 4, up to the utilization factor
         kind: read
         minutes: 20
       - id: solve
-        text: Compute U for three task sets of your own; say which ones cannot be scheduled by any algorithm
+        text: Make up three task sets and compute U. Which ones are hopeless?
         kind: exercise
         minutes: 20
 
@@ -84,14 +90,14 @@ nodes:
     type: checkpoint
     module: foundations
     requires: [utilization]
-    why: Proves the notation is second nature before the scheduling theory starts; gaps here slow down every node after it.
+    why: If the basics come without thinking, the rest of the course is about ideas instead of notation.
     tasks:
       - id: explain
-        text: Explain to an imaginary colleague, in 3 minutes and without notes, C, T, D, U and hyperperiod
+        text: "Explain C, T, D, U and hyperperiod to an imaginary colleague: 3 minutes, no notes"
         kind: reflect
         minutes: 10
       - id: quiz
-        text: Solve the end-of-chapter exercises of Buttazzo Chapter 2 and check the ones you got wrong
+        text: Solve the exercises at the end of Buttazzo Chapter 2 and redo the ones you got wrong
         kind: quiz
         minutes: 45
 
@@ -99,7 +105,7 @@ nodes:
     title: Rate monotonic scheduling
     module: fixed-priority
     requires: [checkpoint-foundations]
-    why: Most real-time operating systems offer fixed priorities, and RM is the classic rule for assigning them; its utilization bound is the quickest way to prove a task set safe. The bound is sufficient but not necessary, which is why the next nodes exist.
+    why: Most real-time operating systems give every task a fixed priority. This is the classic rule for choosing them.
     tasks:
       - id: invent
         text: "Before reading: two periodic tasks share one processor. Invent a fixed priority rule, then try to break it"
@@ -111,12 +117,18 @@ nodes:
             text: Read Buttazzo §4.3 "Rate Monotonic Scheduling"
             kind: read
             minutes: 45
+          - id: slides
+            text: Chalmers' lecture 11, the part on RM
+            kind: read
+            minutes: 30
+            url: https://www.cse.chalmers.se/edu/resources/rts/EDA223/Lectures/Slides_11.pdf
           - id: paper
-            text: Read Liu & Layland (1973), "Scheduling Algorithms for Multiprogramming in a Hard-Real-Time Environment", sections on fixed priority
+            text: "Go to the source: Liu & Layland (1973), the fixed-priority sections"
             kind: read
             minutes: 60
+            url: https://www.cis.upenn.edu/~lee/07cis505/Lec/liu73scheduling.pdf
       - id: bound
-        text: Compute the bound n(2^(1/n) - 1) for n = 1..5 and its limit
+        text: Compute the bound n(2^(1/n) - 1) for n = 1 to 5. Where is it heading?
         kind: exercise
         minutes: 10
       - id: explain
@@ -129,11 +141,24 @@ nodes:
           - A long-period task gets preempted by a shorter-period one even when its own deadline is nearer, so it can miss while the processor still has idle time later
           - Below the bound n(2^(1/n) - 1) every set is safe; above it the bound says nothing, and some sets (such as harmonic periods) still work up to 100%
 
+  - id: apollo-1202
+    title: "Side story: Apollo 11's 1202 alarm"
+    module: fixed-priority
+    requires: [rate-monotonic]
+    optional: true
+    why: Minutes before the first Moon landing, the computer had more work than it could handle. Knowing which jobs mattered most is what saved the landing.
+    tasks:
+      - id: read
+        text: Too many jobs, one tiny computer
+        kind: read
+        minutes: 25
+        url: https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11.1201-pa.html
+
   - id: deadline-monotonic
     title: Deadline monotonic scheduling
     module: fixed-priority
     requires: [rate-monotonic]
-    why: Real systems often need a result before the next period starts (deadline shorter than period); DM is the best fixed-priority order for that case, and RM is not.
+    why: Some tasks can't wait until their next round to finish. A small change to the rule takes care of them.
     tasks:
       - id: predict
         text: "Before reading: a task with a long period must finish soon after release. Say what RM does to it and how you'd fix that"
@@ -144,7 +169,7 @@ nodes:
         kind: read
         minutes: 30
       - id: example
-        text: Construct a 2-task set that RM misses but DM schedules
+        text: "Break RM on purpose: find two tasks it misses but DM saves"
         kind: exercise
         minutes: 20
 
@@ -152,18 +177,25 @@ nodes:
     title: Response-time analysis
     module: fixed-priority
     requires: [rate-monotonic]
-    why: The utilization bound only answers "yes" or "don't know"; RTA gives each task's exact worst-case response time, which is what exams and real certification rely on.
+    why: The quick test sometimes just answers "don't know". This one tells you exactly how late each task can finish.
     tasks:
       - id: by-hand
-        text: "Before reading: release three tasks of your own together at t=0 and work out exactly when the lowest-priority one finishes"
+        text: "Before reading: release three tasks of your own together at t=0. When exactly does the lowest-priority one finish?"
         kind: exercise
         minutes: 10
-      - id: read
-        text: Read the response-time analysis part of Buttazzo §4.5
-        kind: read
-        minutes: 40
+      - label: Learn the idea
+        anyOf:
+          - id: read
+            text: Read the response-time analysis part of Buttazzo §4.5
+            kind: read
+            minutes: 40
+          - id: slides
+            text: Chalmers' lecture 11, the part on response times
+            kind: read
+            minutes: 30
+            url: https://www.cse.chalmers.se/edu/resources/rts/EDA223/Lectures/Slides_11.pdf
       - id: iterate
-        text: Run the RTA iteration by hand for a 3-task set until it converges
+        text: Run the iteration by hand for three tasks until it settles
         kind: exercise
         minutes: 30
       - id: explain
@@ -172,12 +204,12 @@ nodes:
         minutes: 20
         points:
           - Response time is the task's own work plus the time higher-priority tasks take from it, and how much they take depends on how long the task is still around, so R depends on itself
-          - "ceil(R/T) counts the releases of a higher-priority task in a window of length R that starts with everyone released together; each release costs its full C"
+          - ceil(R/T) counts the releases of a higher-priority task in a window of length R that starts with everyone released together; each release costs its full C
           - Starting too low is safe because the right side never shrinks as R grows, so the steps climb towards the smallest solution and can't jump past it
           - It stops when a step adds no new release, or fails as soon as R passes the deadline
           - It is exact, unlike the utilization bound, because releasing everything together is the real worst case
       - id: code
-        text: Implement RTA as a small script and check it against your hand result
+        text: Let a small script do it for you, and check it against your hand result
         kind: build
         minutes: 45
 
@@ -186,22 +218,48 @@ nodes:
     type: exercise
     module: fixed-priority
     requires: [deadline-monotonic, response-time-analysis]
-    why: Knowing the tests is not the same as applying them under time pressure; this is where picking between the bound and RTA becomes automatic.
+    why: Knowing a test and using it under time pressure are different skills. This is where it becomes routine.
     tasks:
       - id: book
-        text: Solve the end-of-chapter exercises of Buttazzo Chapter 4 on RM and DM
+        text: Solve the RM and DM exercises at the end of Buttazzo Chapter 4
         kind: exercise
         minutes: 90
-      - id: past-exam
-        text: Solve one fixed-priority question from a past exam of your course
+      - label: Try an exam question
+        anyOf:
+          - id: past-exam
+            text: One fixed-priority question from a past exam of your own course
+            kind: exercise
+            minutes: 30
+          - id: linkoping
+            text: "Linköping's 2019 exam: the RM and response-time questions (answers included)"
+            kind: exercise
+            minutes: 30
+            url: https://www.ida.liu.se/~TDDD07/lectures/TDDD07-Solution-ExamJan19.pdf
+
+  - id: more-fixed-priority
+    title: Some more practice?
+    type: exercise
+    module: fixed-priority
+    requires: [exercises-fixed-priority]
+    optional: true
+    why: For when it works but still feels slow. Exam speed comes from repetition.
+    tasks:
+      - id: tutorial
+        text: A short tutorial sheet with solutions (skip the locks part for now)
         kind: exercise
-        minutes: 30
+        minutes: 40
+        url: https://www.ucc.gu.uwa.edu.au/~zarquin/files/rds03t1c.pdf
+      - id: old-exams
+        text: Old exam problems from Chalmers
+        kind: exercise
+        minutes: 60
+        url: https://www.cse.chalmers.se/edu/resources/rts/EDA223/Exercises/Exercise_5.pdf
 
   - id: edf
     title: Earliest deadline first
     module: dynamic-priority
     requires: [checkpoint-foundations]
-    why: EDF can load the processor up to 100% where RM can't, so it's the benchmark every other scheduler gets compared against.
+    why: Let priorities follow the deadlines and you can fill the processor to the brim. Every other scheduler gets compared to this one.
     tasks:
       - id: save-it
         text: "Before reading: RM misses a deadline with (C=2,T=5) and (C=4,T=7). Invent a rule that may change priorities over time and saves it"
@@ -212,7 +270,7 @@ nodes:
         kind: read
         minutes: 40
       - id: timeline
-        text: Draw the RM and the EDF schedule of (C=4,T=8) and (C=9,T=20), which has U = 0.95, and mark where RM misses
+        text: Draw (C=4, T=8) and (C=9, T=20) under RM and under EDF. Where does RM miss?
         kind: exercise
         minutes: 30
       - id: explain
@@ -225,21 +283,40 @@ nodes:
           - "Why up to 100%: if EDF missed a deadline, look back to the last moment the processor was idle or ran work with a later deadline; since then it was busy only with jobs released and due in that interval, and they ask for at most U times its length, so a miss needs U above 1"
           - It rests on one processor, preemption, independent tasks and deadline = period; with shorter deadlines, U at most 1 is no longer enough
           - "The promise ends at 100%: in overload, EDF gives no control over which tasks are late"
+      - id: dresden
+        text: TU Dresden's EDF and RM exercise, with sample solutions
+        kind: exercise
+        minutes: 30
+        url: https://wwwpub.zih.tu-dresden.de/~mzimmerl/teaching/eti/exercises/exercise1_solutions.pdf
+        optional: true
+      - id: linux
+        text: "It's in your Linux kernel too: SCHED_DEADLINE"
+        kind: read
+        minutes: 25
+        url: https://docs.kernel.org/7.2/scheduler/sched-deadline.html
+        optional: true
 
   - id: processor-demand
     title: Processor demand criterion
     module: dynamic-priority
     requires: [edf]
-    why: The U ≤ 1 test for EDF is not enough once a deadline is shorter than its period; the demand criterion is the exact test for the general case you'll meet in practice and exams.
+    why: Short deadlines can sink a task set that looks fine on average. This test catches exactly that.
     tasks:
       - id: unsavable
-        text: "Before reading: find two tasks with U below 1 and deadlines shorter than their periods that no schedule can save, and say why"
+        text: "Before reading: find two tasks with U below 1 and short deadlines that no schedule can save. Why not?"
         kind: exercise
         minutes: 10
-      - id: read
-        text: Read Buttazzo §4.6 on EDF with constrained deadlines (processor demand)
-        kind: read
-        minutes: 50
+      - label: Learn the idea
+        anyOf:
+          - id: read
+            text: Read Buttazzo §4.6 on EDF with deadlines shorter than periods
+            kind: read
+            minutes: 50
+          - id: slides
+            text: Chalmers' lecture 13, with a worked example
+            kind: read
+            minutes: 40
+            url: https://www.cse.chalmers.se/edu/resources/rts/EDA223/Lectures/Slides_13.pdf
       - id: explain
         text: Explain why comparing demand with interval length is an exact test, and why checking only at deadlines is enough
         kind: explain
@@ -251,7 +328,7 @@ nodes:
           - Demand jumps only at absolute deadlines and stays flat in between, while the interval keeps growing, so if it fits at every deadline it fits everywhere
           - U alone can't see this, because it averages over the long run while short deadlines crowd work into a short interval
       - id: solve
-        text: Apply the demand bound function to a 3-task set with D < T at every absolute deadline up to L
+        text: Test three tasks with D < T yourself, at every deadline up to L
         kind: exercise
         minutes: 40
 
@@ -259,62 +336,92 @@ nodes:
     title: RM vs EDF
     module: dynamic-priority
     requires: [exercises-fixed-priority, processor-demand]
-    why: 'Picking a scheduler is a real design decision; this gives you the arguments beyond "EDF has a higher bound": overhead, overload behaviour and implementation cost.'
+    why: Two good schedulers, one choice. These are the arguments an engineer would actually use.
     tasks:
       - id: choose
-        text: "Before reading: pick RM or EDF for a car's brake controller, then write the three strongest arguments against your own choice"
+        text: "Before reading: pick RM or EDF for a car's brakes, then write the three best arguments against your choice"
         kind: exercise
         minutes: 5
       - id: read
-        text: 'Read Buttazzo, "Rate Monotonic vs. EDF: Judgment Day" (Real-Time Systems journal, 2005)'
+        text: "Judgment Day: Buttazzo puts RM and EDF side by side"
         kind: read
         minutes: 50
+        url: https://iris.sssup.it/bitstream/11382/302823/1/rtsj05-rmedf.pdf
       - id: write
-        text: Write a half-page comparison table (schedulability, overhead, overload, implementation)
+        text: "Settle it in half a page: schedulability, overhead, overload, implementation"
         kind: reflect
         minutes: 20
+
+  - id: simulate
+    title: See it run
+    type: project
+    module: dynamic-priority
+    requires: [rm-vs-edf]
+    optional: true
+    why: Your hand-drawn schedules, but moving. The quickest way to try the odd cases you'd never draw.
+    tasks:
+      - id: install
+        text: Get the SimSo simulator going
+        kind: practice
+        minutes: 30
+        url: https://projects.laas.fr/simso/doc/
+      - id: compare
+        text: Simulate your RM-misses, EDF-survives example and compare it with your drawing
+        kind: build
+        minutes: 30
+      - id: own
+        text: "Boss level: write your own scheduling policy and try to beat RM"
+        kind: build
+        minutes: 90
 
   - id: priority-inversion
     title: Priority inversion
     module: resources
     requires: [rate-monotonic]
-    why: A shared lock can make a high-priority task wait on a low-priority one for unbounded time; this exact bug kept resetting the Mars Pathfinder lander in 1997.
+    why: A harmless-looking lock kept rebooting a spacecraft on Mars. This is that bug.
     tasks:
       - id: bystander
-        text: "Before reading: low-priority L holds a lock that high-priority H needs. Find how a task that never touches the lock can still delay H"
+        text: "Before reading: low-priority L holds a lock that high-priority H needs. How can a task that never touches the lock still delay H?"
         kind: exercise
         minutes: 10
       - label: Learn the idea
         anyOf:
           - id: book
-            text: Read the priority inversion section at the start of Buttazzo Chapter 7
+            text: Read the start of Buttazzo Chapter 7, on priority inversion
             kind: read
             minutes: 30
           - id: pathfinder
-            text: Read Mike Jones' write-up "What really happened on Mars?" (Mars Pathfinder, 1997)
+            text: What really happened on Mars?
             kind: read
             minutes: 20
+            url: https://www.cs.cmu.edu/~rajkumar/mars.html
       - id: draw
-        text: Draw a 3-task timeline that shows unbounded priority inversion
+        text: Draw three tasks where the most important one waits with no end in sight
         kind: exercise
         minutes: 20
+      - id: reeves
+        text: The same story, told by the engineer who led the software team
+        kind: read
+        minutes: 15
+        url: https://www.cs.cornell.edu/courses/cs614/1999sp/papers/pathfinder2.html
+        optional: true
 
   - id: resource-protocols
     title: Resource access protocols
     module: resources
     requires: [priority-inversion, response-time-analysis]
-    why: Once tasks share data, the analysis is only valid with a blocking term; these protocols are how real systems bound it, and how you add it to RTA.
+    why: Tasks have to share, but they don't have to wait forever. These are the rules real systems use to keep the wait short.
     tasks:
       - id: new-rule
-        text: "Before reading: change the lock rules so a medium task can't delay H while L holds the lock, then find a case your rule handles badly"
+        text: "Before reading: change the lock rules so a medium task can't delay H while L holds the lock. When does your rule go wrong?"
         kind: exercise
         minutes: 10
       - id: pip
-        text: Read Buttazzo Chapter 7 on the Priority Inheritance Protocol
+        text: Read Buttazzo Chapter 7 on priority inheritance
         kind: read
         minutes: 45
       - id: pcp
-        text: Read Buttazzo Chapter 7 on the Priority Ceiling Protocol and the Stack Resource Policy
+        text: Read Buttazzo Chapter 7 on the priority ceiling and the stack resource policy
         kind: read
         minutes: 60
       - id: explain
@@ -328,21 +435,27 @@ nodes:
           - A lock's ceiling is the highest priority of any task that uses it, and a task may take a lock only if its priority is above the ceilings of all locks other tasks hold, so it is stopped before a chain or a cycle can form
           - So under the ceiling protocol a task is blocked at most once, by one critical section of a lower-priority task, which is why the blocking term is a maximum and not a sum
       - id: blocking
-        text: Compute the blocking term B for each task of a 3-task, 2-resource example under PCP
+        text: Make up three tasks sharing two locks and compute how long each can be blocked under PCP
         kind: exercise
         minutes: 40
+      - id: dortmund
+        text: "TU Dortmund's slides: blocking worked out for four tasks"
+        kind: read
+        minutes: 25
+        url: https://ls12-www.cs.tu-dortmund.de/daes/media/documents/teaching/courses/rts/Resource.pdf
+        optional: true
 
   - id: final-checkpoint
     title: "Checkpoint: schedulability end to end"
     type: checkpoint
     requires: [rm-vs-edf, resource-protocols]
-    why: Pulls every module into the one question that matters, whether this task set meets all its deadlines, and every mistake points to the exact node to redo.
+    why: "Everything comes down to one question: will these tasks make their deadlines? Each mistake points at the node to revisit."
     tasks:
       - id: exam
-        text: Solve a full past exam of your course under exam conditions
+        text: Do a full past exam of your course, clock running
         kind: quiz
         minutes: 120
       - id: review
-        text: For every mistake, write which node it belongs to and redo that node's check task
+        text: For every mistake, find the node it belongs to and redo its check
         kind: reflect
         minutes: 30

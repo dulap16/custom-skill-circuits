@@ -81,6 +81,8 @@ sceptic, questions its weakest step until it holds.
 
 - Starts with a verb (or "Before reading:" and then a verb): Read, Watch, Solve, Implement, Write, Explain, Draw, Compare.
 - One line. Put the exact reference in the text; put the link in `url`.
+- A task that uses a book also gets `book` and `sections`, so it opens the book there and
+  counts on that book's page. Still name the book and section in the text.
 - Always give `kind` and an honest `minutes` estimate (reading technical text is
   ~10 pages/hour; videos at 1× length plus pauses). The daily plan is built from
   these numbers, so optimistic estimates make every deadline look easier than it is.

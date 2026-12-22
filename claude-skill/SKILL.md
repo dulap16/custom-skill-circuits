@@ -15,6 +15,9 @@ and a node unlocks once every node it `requires` is complete.
    the owner's own feedback and overrides everything above it.
 2. Read `references/COURSE_FORMAT.md` for the exact YAML format and rules.
 3. Skim `references/example-course.yaml` for tone and granularity.
+4. `references/books.yaml` lists the books already in the app. When a task uses one, give
+   it that `book` id and `sections`. For any other book, make up a short kebab-case id and
+   use the same one throughout.
 
 ## Workflow
 
@@ -43,7 +46,8 @@ and a node unlocks once every node it `requires` is complete.
 7. **Close with three lines**: the number of nodes and modules, total estimated
    hours, and how to add it: *Skill Circuits home page → Import course → drop the
    file in (or paste the text) → Import.* Mention anything you couldn't verify,
-   such as a section number you guessed.
+   such as a section number you guessed, and any new book, so they can fill in its title
+   on the Books page and add its PDF.
 
 ## Changing an existing course
 

@@ -32,6 +32,8 @@ nodes:
             text: Read Buttazzo, Hard Real-Time Computing Systems (3rd ed.), Chapter 1
             kind: read
             minutes: 45
+            book: buttazzo
+            sections: ["1"]
           - id: lecture
             text: Watch your course's first lecture on real-time systems
             kind: watch
@@ -55,6 +57,8 @@ nodes:
         text: Read Buttazzo Chapter 2, the sections on timing constraints and task states
         kind: read
         minutes: 50
+        book: buttazzo
+        sections: ["2"]
       - id: draw
         text: Draw the timeline of two periodic tasks (C=1,T=4) and (C=2,T=6) over one hyperperiod by hand
         kind: exercise
@@ -74,6 +78,8 @@ nodes:
         text: Read the definition of processor utilization factor in Buttazzo Chapter 4 (introduction)
         kind: read
         minutes: 20
+        book: buttazzo
+        sections: ["4"]
       - id: solve
         text: Compute U for three task sets of your own; say which ones cannot be scheduled by any algorithm
         kind: exercise
@@ -94,6 +100,8 @@ nodes:
         text: Solve the end-of-chapter exercises of Buttazzo Chapter 2 and check the ones you got wrong
         kind: quiz
         minutes: 45
+        book: buttazzo
+        sections: ["2"]
 
   - id: rate-monotonic
     title: Rate monotonic scheduling
@@ -111,6 +119,8 @@ nodes:
             text: Read Buttazzo §4.3 "Rate Monotonic Scheduling"
             kind: read
             minutes: 45
+            book: buttazzo
+            sections: ["4.3"]
           - id: paper
             text: Read Liu & Layland (1973), "Scheduling Algorithms for Multiprogramming in a Hard-Real-Time Environment", sections on fixed priority
             kind: read
@@ -143,6 +153,8 @@ nodes:
         text: Read Buttazzo §4.5 "Deadline Monotonic"
         kind: read
         minutes: 30
+        book: buttazzo
+        sections: ["4.5"]
       - id: example
         text: Construct a 2-task set that RM misses but DM schedules
         kind: exercise
@@ -162,6 +174,8 @@ nodes:
         text: Read the response-time analysis part of Buttazzo §4.5
         kind: read
         minutes: 40
+        book: buttazzo
+        sections: ["4.5"]
       - id: iterate
         text: Run the RTA iteration by hand for a 3-task set until it converges
         kind: exercise
@@ -192,6 +206,8 @@ nodes:
         text: Solve the end-of-chapter exercises of Buttazzo Chapter 4 on RM and DM
         kind: exercise
         minutes: 90
+        book: buttazzo
+        sections: ["4"]
       - id: past-exam
         text: Solve one fixed-priority question from a past exam of your course
         kind: exercise
@@ -211,6 +227,8 @@ nodes:
         text: Read Buttazzo §4.4 "Earliest Deadline First"
         kind: read
         minutes: 40
+        book: buttazzo
+        sections: ["4.4"]
       - id: timeline
         text: Draw the RM and the EDF schedule of (C=4,T=8) and (C=9,T=20), which has U = 0.95, and mark where RM misses
         kind: exercise
@@ -240,6 +258,8 @@ nodes:
         text: Read Buttazzo §4.6 on EDF with constrained deadlines (processor demand)
         kind: read
         minutes: 50
+        book: buttazzo
+        sections: ["4.6"]
       - id: explain
         text: Explain why comparing demand with interval length is an exact test, and why checking only at deadlines is enough
         kind: explain
@@ -290,6 +310,8 @@ nodes:
             text: Read the priority inversion section at the start of Buttazzo Chapter 7
             kind: read
             minutes: 30
+            book: buttazzo
+            sections: ["7"]
           - id: pathfinder
             text: Read Mike Jones' write-up "What really happened on Mars?" (Mars Pathfinder, 1997)
             kind: read
@@ -313,10 +335,14 @@ nodes:
         text: Read Buttazzo Chapter 7 on the Priority Inheritance Protocol
         kind: read
         minutes: 45
+        book: buttazzo
+        sections: ["7.6"]
       - id: pcp
         text: Read Buttazzo Chapter 7 on the Priority Ceiling Protocol and the Stack Resource Policy
         kind: read
         minutes: 60
+        book: buttazzo
+        sections: ["7.7", "7.8"]
       - id: explain
         text: Explain why priority inheritance still allows deadlock and chains of blocking, and why the priority ceiling stops both
         kind: explain

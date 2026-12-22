@@ -1,0 +1,39 @@
+books:
+  - id: buttazzo
+    title: Hard Real-Time Computing Systems
+    author: Giorgio Buttazzo
+    edition: 3rd ed.
+    url: https://link.springer.com/book/10.1007/978-1-4614-0676-1
+
+  - id: yiu-cortex-m
+    title: The Definitive Guide to ARM Cortex-M3 and Cortex-M4 Processors
+    author: Joseph Yiu
+    edition: 3rd ed.
+    url: https://shop.elsevier.com/books/the-definitive-guide-to-arm-cortex-m3-and-cortex-m4-processors/yiu/978-0-12-408082-9
+
+  - id: harris-arm
+    title: Digital Design and Computer Architecture
+    author: Sarah Harris, David Harris
+    edition: ARM Edition
+    url: https://shop.elsevier.com/books/digital-design-and-computer-architecture-arm-edition/harris/978-0-12-800056-4
+
+  - id: pm0214
+    title: STM32 Cortex-M4 programming manual (PM0214)
+    author: STMicroelectronics
+    url: https://www.st.com/en/microcontrollers-microprocessors/stm32f4-series/documentation.html
+
+  - id: rm0390
+    title: STM32F446 reference manual (RM0390)
+    author: STMicroelectronics
+    url: https://www.st.com/en/microcontrollers-microprocessors/stm32f4-series/documentation.html
+
+  - id: dsp-guide
+    title: The Scientist and Engineer's Guide to Digital Signal Processing
+    author: Steven W. Smith
+    url: https://www.dspguide.com/pdfbook.htm
+
+  - id: beej-network
+    title: Beej's Guide to Network Programming
+    author: Brian "Beej Jorgensen" Hall
+    url: https://beej.us/guide/bgnet/
+    pdf: https://beej.us/guide/bgnet/pdf/bgnet_a4_c_1.pdf

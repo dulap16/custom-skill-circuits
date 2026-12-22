@@ -36,6 +36,11 @@ Dock to keep it handy). `npm run dev` still works too.
 - **Plan** (home page → Plan): all deadlines with on-track/late status, what to do each day, a calendar
   (click a day to change your time or take it off) and your weekly study time (`schedule.yaml`).
   The home page shows today's tasks.
+- **Books** (home page → Books): every book your courses use. Open one to see its tasks chapter by
+  chapter, and which chapters no task needs. Drop its PDF on the page and tasks open it at the right
+  section, in a reader with the contents, search and that chapter's tasks beside it. Free books have
+  a download button. PDFs stay in `books/` on this computer and are never committed, so back them
+  up yourself. In a course's Edit mode, **+ book** under a task links it to a chapter.
 - **Progress** (checked tasks) is saved in `progress.json` in this folder, so it's the same in
   every browser. Commit it now and then (`git add progress.json && git commit -m progress`) to
   back it up. The first time you start this version, whatever you'd checked in the browser

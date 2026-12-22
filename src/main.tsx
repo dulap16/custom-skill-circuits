@@ -4,9 +4,9 @@ import '@fontsource-variable/inter';
 import '@xyflow/react/dist/style.css';
 import './styles.css';
 import { App } from './App';
-import { loadProgress } from './store';
+import { loadPdfs, loadProgress } from './store';
 
-await loadProgress();
+await Promise.all([loadProgress(), loadPdfs()]);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

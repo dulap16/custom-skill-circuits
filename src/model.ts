@@ -14,6 +14,10 @@ export interface Task {
   kind?: TaskKind;
   minutes?: number;
   url?: string;
+  /** Book this task uses: an id from books.yaml. */
+  book?: string;
+  /** Where in the book: "4", "4.3", "A.2". The first one is where the link opens. */
+  sections?: string[];
   /** Explain tasks: what a full explanation covers. For the sceptic; shown once it's done. */
   points?: string[];
 }
@@ -77,6 +81,8 @@ export interface Issue {
 
 export const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+/** A chapter or section number in a book: 4, 4.3, 2.1.3, A, A.2 */
+export const SECTION_RE = /^(\d+|[A-Z])(\.\d+)*$/;
 const NODE_KEYS = new Set(['id', 'title', 'type', 'module', 'requires', 'why', 'tasks']);
 
 /** Parse YAML text into a Course and report problems. Never throws. */
@@ -138,6 +144,22 @@ export function parseCourse(text: string, source = 'course'): { course: Course |
       else err(where, 'minutes must be a positive number');
     } else warn(where, `task "${task.id}" has no minutes estimate`);
     if (t.url !== undefined) task.url = str(t.url);
+    if (t.book !== undefined) {
+      task.book = str(t.book) ?? '';
+      if (!ID_RE.test(task.book)) err(where, `book "${t.book}" must be a book id (kebab-case, see books.yaml)`);
+    }
+    if (t.sections !== undefined) {
+      const raws: unknown[] = Array.isArray(t.sections) ? t.sections : [t.sections];
+      // Unquoted, YAML reads 4.10 as the number 4.1, so only text and whole numbers are safe.
+      if (raws.some((s) => typeof s === 'number' && !Number.isInteger(s))) err(where, 'put quotes around section numbers: sections: ["4.3"]');
+      else {
+        const sections = raws.map((s) => String(s).trim());
+        const bad = sections.filter((s) => !SECTION_RE.test(s));
+        if (bad.length) err(where, `sections must be numbers like "4", "4.3" or "A.2", not ${bad.map((b) => `"${b}"`).join(', ')}`);
+        else if (sections.length) task.sections = sections;
+      }
+      if (t.book === undefined) warn(where, `task "${task.id}" has sections but no book`);
+    }
     if (t.points !== undefined) {
       if (Array.isArray(t.points) && t.points.length && t.points.every((p: unknown) => str(p))) task.points = t.points.map((p: string) => p.trim());
       else err(where, 'points must be a list of texts');
@@ -307,7 +329,7 @@ const clean = <T extends object>(o: T): Partial<T> =>
 
 /** Serialize a course back to YAML in the canonical layout (used by edit mode). */
 export function courseToYaml(course: Course): string {
-  const task = (t: Task) => clean({ id: t.id, text: t.text, kind: t.kind, minutes: t.minutes, url: t.url, points: t.points });
+  const task = (t: Task) => clean({ id: t.id, text: t.text, kind: t.kind, minutes: t.minutes, url: t.url, book: t.book, sections: t.sections, points: t.points });
   const doc = new Document(
     clean({
       id: course.id,
@@ -339,6 +361,13 @@ export function courseToYaml(course: Course): string {
       if (!(item instanceof YAMLMap)) continue;
       if (i > 0) item.spaceBefore = true;
       flow(item.get('requires', true));
+      const tasks = item.get('tasks', true);
+      for (const t of tasks instanceof YAMLSeq ? tasks.items : []) {
+        if (!(t instanceof YAMLMap)) continue;
+        flow(t.get('sections', true));
+        const options = t.get('anyOf', true);
+        for (const o of options instanceof YAMLSeq ? options.items : []) if (o instanceof YAMLMap) flow(o.get('sections', true));
+      }
     }
   }
   const deadlines = doc.get('deadlines', true);

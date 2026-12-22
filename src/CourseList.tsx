@@ -102,6 +102,9 @@ export function CourseList() {
           <a className="button" href="#/plan">
             Plan
           </a>
+          <a className="button" href="#/books">
+            Books
+          </a>
           {canEdit && <button onClick={() => createCourse(ids)}>+ New course</button>}
           {canEdit && <button onClick={() => setImportText('')}>Import course</button>}
           <button onClick={download}>Export progress</button>

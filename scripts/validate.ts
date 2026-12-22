@@ -3,6 +3,7 @@
 //        npm run validate -- <file>  (one course)
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { allBooks, parseBooks } from '../src/books';
 import { parseCourse } from '../src/model';
 import { parseSchedule } from '../src/schedule';
 
@@ -13,12 +14,16 @@ const files = args.length
   : readdirSync(dir).filter((f) => f.endsWith('.yaml')).map((f) => join(dir, f));
 
 let errors = 0;
+const booksFile = join(import.meta.dirname, '..', 'books.yaml');
+const library = existsSync(booksFile) ? parseBooks(readFileSync(booksFile, 'utf8')) : { books: [], issues: [] };
 for (const file of files) {
   const name = basename(file);
   const { course, issues } = parseCourse(readFileSync(file, 'utf8'), name);
   if (course && `${course.id}.yaml` !== name) {
     issues.push({ level: 'error', where: name, message: `file name must be "${course.id}.yaml"` });
   }
+  for (const b of course ? allBooks(library.books, [course]).slice(library.books.length) : [])
+    issues.push({ level: 'warning', where: name, message: `book "${b.id}" isn't in books.yaml; add it with its title` });
   const errs = issues.filter((i) => i.level === 'error');
   errors += errs.length;
   const mark = errs.length ? 'FAIL' : 'ok  ';
@@ -33,5 +38,10 @@ if (!args.length && existsSync(schedule)) {
   errors += issues.length;
   console.log(`${issues.length ? 'FAIL' : 'ok  '} schedule.yaml`);
   for (const i of issues) console.log(`     error ${i.where}: ${i.message}`);
+}
+if (!args.length && existsSync(booksFile)) {
+  errors += library.issues.length;
+  console.log(`${library.issues.length ? 'FAIL' : 'ok  '} books.yaml ${library.books.length} books`);
+  for (const i of library.issues) console.log(`     error ${i.where}: ${i.message}`);
 }
 process.exit(errors ? 1 : 0);

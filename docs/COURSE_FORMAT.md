@@ -34,6 +34,8 @@ nodes:
         kind: read               # read | watch | exercise | practice | build | reflect | explain | quiz
         minutes: 40
         url: https://...         # optional
+        book: buttazzo           # optional: the book this task uses, an id from books.yaml
+        sections: ["4.3"]        # where in it; always in quotes. The link opens at the first one
       - label: Learn the bound   # optional heading for the choice
         anyOf:                   # done when ANY ONE option is checked
           - { id: video, text: "Watch ...", kind: watch, minutes: 20 }
@@ -70,6 +72,32 @@ nodes:
   the page offers the same instructions to paste into any Claude chat.
 - In a static build (`npm run build`) an explain task is an ordinary checkbox.
 
+## Books
+
+`books.yaml` (repo root) lists the books, shared by all courses:
+
+```yaml
+books:
+  - id: buttazzo                 # kebab-case, what tasks put in `book`
+    title: Hard Real-Time Computing Systems
+    author: Giorgio Buttazzo     # optional
+    edition: 3rd ed.             # optional, but section numbers depend on it
+    url: https://...             # optional: where to get it
+    pdf: https://....pdf         # optional: direct link, only if it's free to download
+    pages:                       # optional: PDF page of a section its own contents don't list
+      "4.6": 122
+```
+
+- `sections` holds chapter or section numbers as the book prints them: `"4"`, `"4.3"`,
+  `"A.2"`. List each section the task needs. Leave it out for a task about the whole book.
+- The PDF itself is `books/<id>.pdf`, added in the app and never committed. The app finds a
+  section through the PDF's own table of contents, then `pages`, then the chapter around it.
+- With the PDF there, the task opens it at that section and `url` is not used. Without it,
+  the task opens its `url`, or the book's page if it has none.
+- The Books page groups the tasks per chapter, so give `book` to every task that uses the
+  book, exercises too.
+- An id missing from `books.yaml` works, but shows up under its id until it's added.
+
 ## Deadlines and the daily plan
 
 - A deadline's **scope** is its target nodes plus everything they (transitively)
@@ -86,8 +114,8 @@ nodes:
 
 ## Editing in the app
 
-With `npm run dev`, the app's Edit mode, Deadlines panel and Plan page save
-straight into `courses/*.yaml` and `schedule.yaml` through the dev server (only
+With `npm run dev`, the app's Edit mode, Deadlines panel, Plan page and Books pages save
+straight into `courses/*.yaml`, `schedule.yaml` and `books.yaml` through the dev server (only
 those files, and only if they validate). The app writes the canonical layout shown
 above, so YAML comments in a course file are dropped on the first save from the app.
 
@@ -98,11 +126,13 @@ above, so YAML comments in a course file are dropped on the first save from the 
 - every `requires` points at an existing node; no cycles; at least one start node.
 - every node has at least one task; every `anyOf` has at least two options.
 - `kind` and `type` come from the lists above; `minutes` is a positive number.
+- `sections` are quoted numbers like `"4.3"` (unquoted, YAML reads 4.10 as 4.1).
 - deadline dates are YYYY-MM-DD and every deadline node exists.
 
 ## Soft rules (validator warnings)
 
 - every `explain` task has `points`, and only those do.
+- every `book` is in `books.yaml`, and `sections` only goes with a `book`.
 - every task has `kind` and `minutes`; every node has a `why` (1–2 sentences, under 300 chars).
 - node fields other than id, title, type, module, requires, why and tasks are ignored
   and not shown (e.g. `notes`, `summary`): put that content in `why` or a task.

@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { allBooks, sectionLabel } from './books';
 import {
   NODE_TYPES,
   type AnyOfGroup,
+  SECTION_RE,
   TASK_KINDS,
   isGroup,
   type Course,
@@ -11,6 +13,7 @@ import {
   type TaskItem,
   type TaskKind,
 } from './model';
+import { useStore, validCourses } from './store';
 
 /** Colours for modules that don't set one, in order. */
 export const MODULE_PALETTE = ['#6aa9ff', '#c58bff', '#ff9f6a', '#4fd1c5', '#f6c945', '#ff7aa8', '#9ad46a'];
@@ -63,6 +66,46 @@ const hostOf = (url: string) => {
   }
 };
 
+/** Which book, and which chapters or sections of it. */
+function BookFields({
+  task,
+  books,
+  onDone,
+}: {
+  task: Task;
+  books: { id: string; title: string }[];
+  onDone: (book: string | undefined, sections: string[] | undefined) => void;
+}) {
+  const [book, setBook] = useState(task.book ?? '');
+  const [text, setText] = useState((task.sections ?? []).join(', '));
+  const sections = text.split(/[\s,;]+/).filter(Boolean);
+  const bad = sections.filter((s) => !SECTION_RE.test(s));
+  const done = () => !bad.length && onDone(book || undefined, book && sections.length ? sections : undefined);
+  return (
+    <div className="book-fields">
+      <select autoFocus aria-label="Book" value={book} onChange={(e) => setBook(e.target.value)}>
+        <option value="">No book</option>
+        {books.map((b) => (
+          <option key={b.id} value={b.id}>
+            {b.title}
+          </option>
+        ))}
+      </select>
+      <input
+        aria-label="Chapters or sections"
+        placeholder="4.3, 4.5"
+        disabled={!book}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && done()}
+      />
+      <button disabled={bad.length > 0} title={bad.length ? 'Use numbers like 4, 4.3 or A.2' : undefined} onClick={done}>
+        OK
+      </button>
+    </div>
+  );
+}
+
 /** One task: its text, then a quiet line with kind, minutes and link. Buttons show on hover. */
 function TaskFields({
   task,
@@ -74,6 +117,10 @@ function TaskFields({
   controls: React.ReactNode;
 }) {
   const [linkOpen, setLinkOpen] = useState(false);
+  const [bookOpen, setBookOpen] = useState(false);
+  const store = useStore();
+  const books = allBooks(store.books, validCourses(store));
+  const bookTitle = books.find((b) => b.id === task.book)?.title ?? task.book;
   return (
     <div className="edit-task">
       <AutoTextarea
@@ -112,9 +159,31 @@ function TaskFields({
               + link
             </button>
           ))}
+        {!bookOpen && (
+          <button
+            className={`link-chip ${task.book ? '' : 'add reveal'}`}
+            title={task.book ? bookTitle : 'Link this task to a chapter of a book'}
+            onClick={() => setBookOpen(true)}
+          >
+            {task.book ? `📕 ${task.sections?.map(sectionLabel).join(', ') ?? bookTitle}` : '+ book'}
+          </button>
+        )}
         <span className="spacer" />
         <span className="reveal">{controls}</span>
       </div>
+      {bookOpen && (
+        <BookFields
+          task={task}
+          books={books}
+          onDone={(book, sections) => {
+            onChange((t) => {
+              t.book = book;
+              t.sections = sections;
+            });
+            setBookOpen(false);
+          }}
+        />
+      )}
       {task.kind === 'explain' && (
         <AutoTextarea
           className="points-input"

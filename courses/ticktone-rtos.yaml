@@ -64,6 +64,8 @@ nodes:
         text: Skim the CPU's registers, modes and two stack pointers (PM0214 §2.1 'Programmers model')
         kind: read
         minutes: 40
+        book: pm0214
+        sections: ["2.1"]
       - id: godbolt
         text: Compile two small C functions on godbolt and explain each instruction (ARM GCC, -mcpu=cortex-m4 -mthumb -O1)
         kind: exercise
@@ -230,6 +232,8 @@ nodes:
             text: Read PM0214 §2.3 'Exception model' (states, priorities, entry and return)
             kind: read
             minutes: 60
+            book: pm0214
+            sections: ["2.3"]
       - id: frame
         text: Explain why an ordinary C function can serve as an interrupt handler, and how the CPU knows where to return
         kind: explain
@@ -252,6 +256,8 @@ nodes:
         text: Read how the built-in timer and cycle counter work (PM0214 §4.5 SysTick; DWT CYCCNT and DEMCR.TRCENA)
         kind: read
         minutes: 35
+        book: pm0214
+        sections: ["4.5"]
       - id: build
         text: Make a 1 ms tick that counts up, and blink and print from it
         kind: build
@@ -284,6 +290,8 @@ nodes:
         text: Fix it three ways and compare their cost (disable all IRQs, BASEPRI, LDREX/STREX; see PM0214 §2.1.3, Ch. 3)
         kind: build
         minutes: 50
+        book: pm0214
+        sections: ["2.1.3", "3"]
       - id: check
         text: Explain why a counter shared by main and an interrupt loses counts, and why RTOSes mask only some interrupts to fix it
         kind: explain
@@ -364,6 +372,8 @@ nodes:
             text: Read Yiu, Definitive Guide to Cortex-M3/M4, Ch. 10 'OS Support Features'
             kind: read
             minutes: 75
+            book: yiu-cortex-m
+            sections: ["10"]
       - id: check
         text: Explain why you save only R4-R11 yourself, why swapping one stack pointer switches tasks, and why the switch runs last
         kind: explain
@@ -489,6 +499,8 @@ nodes:
         text: Read how the CPU saves float registers only when needed (Arm app note AN298, PM0214 §4.6 FPU)
         kind: read
         minutes: 60
+        book: pm0214
+        sections: ["4.6"]
       - id: build
         text: Save and restore the float registers in your switch when the task used them (check EXC_RETURN bit 4)
         kind: build
@@ -612,6 +624,8 @@ nodes:
             text: "Read Buttazzo, Hard Real-Time Computing Systems, Ch. 4: §4.3 Rate Monotonic and the RTA in §4.5"
             kind: read
             minutes: 90
+            book: buttazzo
+            sections: ["4.3", "4.5"]
           - id: lecture
             text: Study the TUM lecture on periodic scheduling (RM bound, RTA) once it's released
             kind: read
@@ -659,6 +673,8 @@ nodes:
         kind: read
         minutes: 60
         url: https://www.dspguide.com/ch3.htm
+        book: dsp-guide
+        sections: ["3"]
       - id: slides
         text: Read the L3 slides on ADC/DAC (around slides 90–95)
         kind: read
@@ -715,6 +731,7 @@ nodes:
         text: Read how the chip produces I²S and its clock (RM0390 SPI/I2S chapter, I²S part)
         kind: read
         minutes: 60
+        book: rm0390
       - id: check
         text: Work out the clock settings for 48 kHz stereo and how far off the real sample rate is
         kind: exercise
@@ -1070,6 +1087,8 @@ nodes:
         text: "Read Harris & Harris, Digital Design and Computer Architecture: ARM Ed., §7.5 'Pipelined Processor'"
         kind: read
         minutes: 90
+        book: harris-arm
+        sections: ["7.5"]
       - id: stalls
         text: Count the cycles of a short instruction sequence with a load-use hazard, with and without forwarding
         kind: exercise
@@ -1086,6 +1105,8 @@ nodes:
         text: Read how the CPU records what caused a crash (PM0214 §2.4 'Fault handling', CFSR/HFSR/BFAR)
         kind: read
         minutes: 45
+        book: pm0214
+        sections: ["2.4"]
       - id: build
         text: Write a crash handler that prints the crashing instruction and the decoded reason over UART
         kind: build
@@ -1111,6 +1132,8 @@ nodes:
         text: Read how the memory protection unit and privilege levels work (PM0214 §4.2 MPU, CONTROL.nPRIV, SVC)
         kind: read
         minutes: 60
+        book: pm0214
+        sections: ["4.2"]
       - id: guard
         text: Make a task's stack overflow crash cleanly instead of corrupting memory (MPU guard region per task)
         kind: build
@@ -1131,6 +1154,8 @@ nodes:
         text: Read L6 slides 35–40 (Horn's EDF) and Buttazzo §4.4 'Earliest Deadline First'
         kind: read
         minutes: 50
+        book: buttazzo
+        sections: ["4.4"]
       - id: build
         text: Add a mode that always runs the task with the nearest deadline (sorted list or heap)
         kind: build
@@ -1156,6 +1181,8 @@ nodes:
             text: Read Buttazzo Ch. 7 on the Priority Ceiling Protocol and the Stack Resource Policy
             kind: read
             minutes: 75
+            book: buttazzo
+            sections: ["7.7", "7.8"]
           - id: paper
             text: Read the Priority Ceiling part of Sha, Rajkumar, Lehoczky (1990), 'Priority Inheritance Protocols'
             kind: read
@@ -1200,6 +1227,8 @@ nodes:
         kind: read
         minutes: 40
         url: https://www.dspguide.com/ch4.htm
+        book: dsp-guide
+        sections: ["4"]
       - id: build
         text: Port your oscillator to fixed point and compare speed and sound with the float version
         kind: build

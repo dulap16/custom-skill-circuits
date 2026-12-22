@@ -83,3 +83,19 @@ export async function saveExplanation(ref: ExplainRef, explanation: Explanation)
 export async function askSceptic(ref: ExplainRef, explanation: Explanation): Promise<Pick<Round, 'challenge' | 'holds'>> {
   return json(await post('/api/challenge', { ...ref, explanation }));
 }
+
+// Book PDFs: see scripts/booksApi.ts.
+
+/** Sizes in bytes of the PDFs in books/, by book id. */
+export async function fetchPdfs(): Promise<Record<string, number>> {
+  return (await json<{ pdfs: Record<string, number> }>(await fetch('/api/books'))).pdfs;
+}
+
+export async function uploadPdf(bookId: string, file: File) {
+  await json(await fetch(`/api/books/${bookId}`, { method: 'PUT', headers: { 'content-type': 'application/pdf' }, body: file }));
+}
+
+/** Fetches the book's free PDF (its `pdf` link) into books/. */
+export async function downloadPdf(bookId: string) {
+  await json(await post(`/api/books/${bookId}/download`, {}));
+}

@@ -1,11 +1,12 @@
-// App-wide state: courses (from courses/*.yaml), availability (schedule.yaml) and
-// progress for every course (progress.json, see storage.ts). One small external
+// App-wide state: courses (from courses/*.yaml), availability (schedule.yaml), books
+// (books.yaml, and which of them have a PDF in books/) and progress for every course (progress.json, see storage.ts). One small external
 // store so the course page, the plan page and the home page always agree.
 import { useSyncExternalStore } from 'react';
+import { booksToYaml, parseBooks, type Book } from './books';
 import { loadedCourses, type LoadedCourse } from './courses';
 import { taskKey, type Course } from './model';
 import { DEFAULT_AVAILABILITY, parseSchedule, type Availability } from './schedule';
-import { canEdit, deleteCourseFile, fetchProgressFile, saveProgressFile } from './api';
+import { canEdit, deleteCourseFile, fetchPdfs, fetchProgressFile, saveFile, saveProgressFile } from './api';
 import {
   LOCAL_PREFIX,
   PROGRESS_FILE,
@@ -21,10 +22,15 @@ const scheduleFiles = import.meta.glob('../schedule.yaml', { query: '?raw', impo
   string
 >;
 const scheduleText = Object.values(scheduleFiles)[0];
+const bookFiles = import.meta.glob('../books.yaml', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const booksText = Object.values(bookFiles)[0];
 
 interface State {
   courses: LoadedCourse[];
   availability: Availability;
+  books: Book[];
+  /** PDFs present in books/: book id -> size in bytes. */
+  pdfs: Record<string, number>;
   progress: AllProgress;
   /** Set while progress can't be written to progress.json (kept in the browser meanwhile). */
   progressError: string | null;
@@ -33,6 +39,8 @@ interface State {
 let state: State = {
   courses: loadedCourses,
   availability: scheduleText ? parseSchedule(scheduleText).availability : DEFAULT_AVAILABILITY,
+  books: booksText ? parseBooks(booksText).books : [],
+  pdfs: {},
   // The browser's copy until loadProgress() has read progress.json.
   progress: loadLocal(),
   progressError: null,
@@ -186,4 +194,22 @@ export async function deleteCourse(file: string, title: string): Promise<boolean
 
 export function putAvailability(availability: Availability) {
   set({ availability });
+}
+
+/** Also runs before the first render: decides whether book tasks open a PDF. */
+export async function loadPdfs() {
+  if (!canEdit) return;
+  try {
+    set({ pdfs: await fetchPdfs() });
+  } catch {
+    /* no PDFs to open; tasks fall back to their web links */
+  }
+}
+
+/** Saves one book to books.yaml, adding it if it's new. */
+export async function saveBook(book: Book) {
+  const exists = state.books.some((b) => b.id === book.id);
+  const books = exists ? state.books.map((b) => (b.id === book.id ? book : b)) : [...state.books, book];
+  await saveFile('books.yaml', booksToYaml(books));
+  set({ books });
 }

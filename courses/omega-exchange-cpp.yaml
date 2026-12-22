@@ -701,6 +701,8 @@ nodes:
         kind: read
         minutes: 60
         url: https://beej.us/guide/bgnet/
+        book: beej-network
+        sections: ["2", "5", "6"]
       - id: listen
         text: Listen to the rest of "Multicast and the Markets" (Signals and Threads)
         kind: watch

@@ -1,7 +1,8 @@
 import { canEdit } from './api';
+import { readHref, sectionLabel } from './books';
 import { explainHref } from './explain';
 import { isGroup, itemDone, taskKey, type CourseNode, type Progress, type Task, type TaskItem } from './model';
-import { toggleTask } from './store';
+import { toggleTask, useStore } from './store';
 
 export const KIND_ICON: Record<string, string> = {
   read: '📖',
@@ -31,11 +32,15 @@ export function TaskRow({
   minutes?: number;
   suffix?: string;
 }) {
+  const { pdfs } = useStore();
   const checked = Boolean(progress[taskKey(node.id, task.id)]);
   const m = minutes ?? task.minutes;
   // An explain task is done on its own page, not by ticking it (a static build has no page).
   const page = task.kind === 'explain' && canEdit && !disabled ? explainHref(courseId, node.id, task.id) : null;
-  const href = page ?? task.url;
+  // A book task opens the book at its section. Without the PDF: its web link if it has
+  // one, else the book's page, where the PDF can be added.
+  const inBook = task.book !== undefined && (task.book in pdfs || !task.url);
+  const href = page ?? (inBook ? readHref(task.book!, task.sections?.[0]) : task.url);
   const onChange = () => {
     if (page && !checked) location.hash = page;
     else toggleTask(courseId, node.id, task.id);
@@ -54,13 +59,22 @@ export function TaskRow({
       <span className="task-text">
         <span className="strike">
           {href ? (
-            <a href={href} {...(page ? {} : { target: '_blank', rel: 'noreferrer' })} onClick={(e) => e.stopPropagation()}>
+            <a href={href} {...(page || inBook ? {} : { target: '_blank', rel: 'noreferrer' })} onClick={(e) => e.stopPropagation()}>
               {task.text}
             </a>
           ) : (
             task.text
           )}
         </span>
+        {inBook && (task.sections?.length ?? 0) > 1 && (
+          <span className="task-sections">
+            {task.sections!.map((s) => (
+              <a key={s} href={readHref(task.book!, s)} onClick={(e) => e.stopPropagation()}>
+                {sectionLabel(s)}
+              </a>
+            ))}
+          </span>
+        )}
         {suffix && <span className="muted small"> {suffix}</span>}
       </span>
       {m && <span className="task-min">{m}m</span>}

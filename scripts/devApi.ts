@@ -1,10 +1,13 @@
-// Dev-server endpoints that let the app save courses/*.yaml and schedule.yaml
-// (/api/save: only those paths, and only content that validates) and read and
-// write progress.json (/api/progress). Explain tasks have their own in explainApi.ts.
+// Dev-server endpoints that let the app save courses/*.yaml, schedule.yaml and
+// books.yaml (/api/save: only those paths, and only content that validates) and read
+// and write progress.json (/api/progress). Explain tasks have their own in
+// explainApi.ts, and the books' PDFs in booksApi.ts.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
+import { booksApi } from './booksApi.ts';
 import { explainApi } from './explainApi.ts';
+import { parseBooks } from '../src/books.ts';
 import { parseCourse } from '../src/model.ts';
 import { parseSchedule } from '../src/schedule.ts';
 import { PROGRESS_FILE, parseProgressJson, progressProblems, progressToJson, type AllProgress } from '../src/storage.ts';
@@ -14,6 +17,7 @@ export function devApi(): Plugin {
     name: 'skill-circuits-dev-api',
     configureServer(server) {
       explainApi(server);
+      booksApi(server);
       const progressPath = join(server.config.root, PROGRESS_FILE);
 
       server.middlewares.use('/api/progress', (req, res) => {
@@ -103,6 +107,8 @@ export function devApi(): Plugin {
             let issues;
             if (path === 'schedule.yaml') {
               issues = parseSchedule(content).issues;
+            } else if (path === 'books.yaml') {
+              issues = parseBooks(content).issues;
             } else if (course) {
               const parsed = parseCourse(content, `${course[1]}.yaml`);
               issues = parsed.issues;

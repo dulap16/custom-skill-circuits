@@ -11,6 +11,11 @@ modules:
     title: Dynamic-priority scheduling
   - id: resources
     title: Shared resources
+deadlines:
+  - id: trial
+    title: Trial
+    date: 2026-12-31
+    nodes: [utilization]
 nodes:
   - id: what-is-real-time
     title: What makes a system real-time

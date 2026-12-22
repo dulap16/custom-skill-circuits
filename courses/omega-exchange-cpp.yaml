@@ -1,0 +1,719 @@
+id: omega-exchange-cpp
+title: Building an Exchange in C++
+description: How an exchange works, and the low-latency C++ to build one, for Omega Capital and HFT interviews.
+goal: Explain every component of an exchange, build a fast order book, pipeline and feed handler in modern C++, and defend each design choice in an interview.
+modules:
+  - id: exchange
+    title: How an exchange works
+    color: "#6aa9ff"
+  - id: cpp
+    title: C++ the production way
+    color: "#b48cff"
+  - id: performance
+    title: Making it fast
+    color: "#ff9f5a"
+  - id: concurrency
+    title: Concurrency and the pipeline
+    color: "#4fd1a5"
+  - id: networking
+    title: Talking to the outside world
+    color: "#ffd166"
+  - id: depth
+    title: Interview depth
+    color: "#ff6b8a"
+nodes:
+  - id: what-an-exchange-is-for
+    title: What an exchange is for
+    module: exchange
+    why: "Every design choice in an exchange (speed, fairness, determinism) follows from its job: letting strangers trade safely at a fair price. This talk is the map for the whole course."
+    tasks:
+      - id: watch
+        text: Watch the first half of Brian Nigito's "How to Build an Exchange" (Jane Street tech talk)
+        kind: watch
+        minutes: 40
+        url: https://www.janestreet.com/tech-talks/building-an-exchange/
+      - id: check
+        text: 'Without notes, write 5 sentences: who trades on an exchange, why makers and takers both need it, and what "fair" means'
+        kind: reflect
+        minutes: 15
+
+  - id: order-book
+    title: Orders and the order book
+    module: exchange
+    requires: [what-an-exchange-is-for]
+    why: The order book is the data structure you will build three times in this course; bid, ask, spread and depth are the words the whole team will use.
+    tasks:
+      - id: read
+        text: Read WK Selph's "How to Build a Fast Limit Order Book" up to where the C structs start
+        kind: read
+        minutes: 20
+        url: https://gist.github.com/halfelf/db1ae032dc34278968f8bf31ee999a25
+      - id: draw
+        text: Draw a book with 5 bid and 5 ask levels; mark best bid, best ask, spread and depth at each level
+        kind: exercise
+        minutes: 15
+      - id: check
+        text: Explain in 3 sentences what add, cancel and execute each do to the book
+        kind: reflect
+        minutes: 5
+
+  - id: matching
+    title: "Matching: price, then time"
+    module: exchange
+    requires: [order-book]
+    why: The matching engine decides who trades with whom. Getting the priority rule exactly right is what makes the exchange fair and testable.
+    tasks:
+      - label: Learn the matching rules
+        anyOf:
+          - id: wiki
+            text: Read the FIFO section and the first Pro-Rata example on CME's "Supported Matching Algorithms" page
+            kind: read
+            minutes: 25
+            url: https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/457218479/Supported+Matching+Algorithms
+          - id: video
+            text: Watch CME Group's "Matching Algorithm Overview" video
+            kind: watch
+            minutes: 20
+            url: https://www.cmegroup.com/education/matching-algorithm-overview.html
+      - id: solve
+        text: "By hand: an incoming buy for 300 meets resting sells of 100, 200, 150 at one price; fill it under FIFO and under pro-rata"
+        kind: exercise
+        minutes: 15
+      - id: check
+        text: Explain why most equity exchanges use FIFO and what behaviour it rewards
+        kind: reflect
+        minutes: 5
+
+  - id: order-life
+    title: "An order's life: new, cancel, fill"
+    module: exchange
+    requires: [matching]
+    why: Every order the engine holds is a small state machine; most exchange bugs are a wrong transition, like cancelling something that was already filled.
+    tasks:
+      - id: read
+        text: Read the Add Order, Order Executed, Order Cancel, Order Delete and Order Replace messages in the Nasdaq ITCH 5.0 spec
+        kind: read
+        minutes: 30
+        url: https://www.nasdaqtrader.com/content/technicalsupport/specifications/dataproducts/NQTVITCHspecification.pdf
+      - id: draw
+        text: Draw the state diagram of one order (new, resting, partly filled, filled, cancelled, replaced) with every event that moves it
+        kind: exercise
+        minutes: 20
+      - id: check
+        text: Walk a limit order, a market order and an immediate-or-cancel order through your diagram
+        kind: reflect
+        minutes: 10
+
+  - id: path-of-an-order
+    title: The path of an order through the exchange
+    module: exchange
+    requires: [order-life]
+    why: "This is the architecture you will build at Omega: gateway, risk checks, sequencer, matching engine and publishers. Knowing what each box does lets you join design discussions from day one."
+    tasks:
+      - id: watch
+        text: Watch the second half of Nigito's "How to Build an Exchange", focusing on the architecture
+        kind: watch
+        minutes: 40
+        url: https://www.janestreet.com/tech-talks/building-an-exchange/
+      - id: draw
+        text: Draw client → gateway → risk → sequencer → engine → fills + market data; one sentence per box on its job and what happens if it crashes
+        kind: exercise
+        minutes: 25
+
+  - id: market-data
+    title: "Market data: what the world sees"
+    module: exchange
+    requires: [order-book]
+    why: Your exchange both consumes a feed (the live market Omega replays) and publishes one (to the trading algos). L1, L2 and L3 decide how much of the book each side can see.
+    tasks:
+      - id: read
+        text: "Read Databento's market data schemas page: the L0 to L3 table and what MBO and MBP mean"
+        kind: read
+        minutes: 15
+        url: https://databento.com/docs/knowledge-base/new-users/market-data-schemas
+      - id: listen
+        text: Listen to the first 30 minutes of Signals and Threads, "Multicast and the Markets" with Brian Nigito
+        kind: watch
+        minutes: 30
+        url: https://signalsandthreads.com/multicast-and-the-markets/
+      - id: check
+        text: Explain why an L3 (market-by-order) feed can rebuild a full book but an L2 feed cannot
+        kind: reflect
+        minutes: 10
+
+  - id: book-by-hand
+    title: "Exercise: run a book by hand"
+    type: exercise
+    module: exchange
+    requires: [order-life]
+    why: Doing the engine's job on paper makes later bugs obvious, and this sequence becomes the first test case for your C++ order book.
+    tasks:
+      - id: write
+        text: "Write 15 events for one stock: adds, cancels, a modify, and two aggressive orders that sweep several levels"
+        kind: exercise
+        minutes: 20
+      - id: solve
+        text: Process them by hand with price-time priority; write every fill and the book after each event
+        kind: exercise
+        minutes: 40
+      - id: save
+        text: "Save the events and expected fills as a text file; it becomes test #1 for order book v1"
+        kind: build
+        minutes: 10
+
+  - id: omega-live-market
+    title: "Omega's twist: a market from a live feed"
+    module: exchange
+    requires: [path-of-an-order, market-data]
+    why: Replaying a real feed without the other market makers raises hard design questions. Arriving with good questions is how you earn ownership of a component early.
+    tasks:
+      - id: read
+        text: Read Databento's MBO schema page, focusing on the action types (add, cancel, modify, trade, fill)
+        kind: read
+        minutes: 15
+        url: https://databento.com/docs/schemas/mbo
+      - id: think
+        text: "Write one page: how you'd rebuild the book from a live feed, which orders you'd drop to remove makers, and what breaks when you do"
+        kind: reflect
+        minutes: 45
+      - id: questions
+        text: Turn that page into 5 concrete questions for the team's first meeting
+        kind: reflect
+        minutes: 15
+
+  - id: checkpoint-exchange
+    title: "Checkpoint: whiteboard the exchange"
+    type: checkpoint
+    module: exchange
+    requires: [book-by-hand, omega-live-market]
+    why: If you can draw and explain the whole exchange without notes, you're ready for a real conversation with the team in January.
+    tasks:
+      - id: explain
+        text: "Explain out loud in 10 minutes, without notes: book, matching, an order's life, the path through the exchange, market data; record it"
+        kind: reflect
+        minutes: 20
+      - id: review
+        text: Replay the recording, note every point where you hesitated, and re-read just those parts
+        kind: quiz
+        minutes: 20
+
+  - id: production-cpp
+    title: From competitive to production C++
+    module: cpp
+    why: Competitive code is one file that runs once; exchange code is a codebase people change for years. A proper setup with a build, warnings, sanitizers and tests catches bugs before they reach the engine.
+    tasks:
+      - id: read
+        text: 'Read "An Introduction to Modern CMake": Introduction to the Basics and How to Structure Your Project'
+        kind: read
+        minutes: 40
+        url: https://cliutils.gitlab.io/modern-cmake/
+      - id: repo
+        text: "Create your repo: CMake with a library, an executable and a test target (GoogleTest or Catch2), built with -Wall -Wextra -Werror"
+        kind: build
+        minutes: 60
+      - id: sanitize
+        text: Add an -fsanitize=address,undefined build and write a test that reads out of bounds to see it caught
+        kind: build
+        minutes: 20
+        url: https://clang.llvm.org/docs/AddressSanitizer.html
+
+  - id: ownership-raii
+    title: Ownership and RAII
+    module: cpp
+    requires: [production-cpp]
+    why: In an exchange every order, buffer and socket must have exactly one owner and be cleaned up exactly once. RAII makes that automatic instead of something you have to remember.
+    tasks:
+      - label: Learn the idea
+        anyOf:
+          - id: odwyer
+            text: "Watch \"Back to Basics: RAII and the Rule of Zero\" (Arthur O'Dwyer, CppCon 2019)"
+            kind: watch
+            minutes: 60
+            url: https://www.youtube.com/results?search_query=Back+to+Basics+RAII+and+the+Rule+of+Zero+Arthur+O%27Dwyer+CppCon+2019
+          - id: kostur
+            text: 'Watch "Back to Basics: RAII in C++" (Andre Kostur, CppCon 2022)'
+            kind: watch
+            minutes: 60
+            url: https://www.youtube.com/results?search_query=Back+to+Basics+RAII+in+C%2B%2B+Andre+Kostur+CppCon+2022
+      - id: build
+        text: Write a move-only class that owns a file descriptor (open in constructor, close in destructor); check with sanitizers that nothing leaks
+        kind: exercise
+        minutes: 30
+      - id: check
+        text: Without notes, explain the rule of zero vs the rule of five in 3 sentences
+        kind: reflect
+        minutes: 5
+
+  - id: copies-and-moves
+    title: Copies vs moves
+    module: cpp
+    requires: [ownership-raii]
+    why: Passing an order from gateway to engine to publisher can silently copy it several times. Knowing when C++ copies, moves or does neither is the first step to a fast path.
+    tasks:
+      - id: watch
+        text: 'Watch "Back to Basics: Move Semantics (part 1 of 2)" (Klaus Iglberger, CppCon 2019)'
+        kind: watch
+        minutes: 55
+        url: https://www.youtube.com/results?search_query=Back+to+Basics+Move+Semantics+part+1+of+2+Klaus+Iglberger+CppCon+2019
+      - id: predict
+        text: Print in every special member of an Order struct; predict, then check, what runs on push_back, return-by-value and std::move
+        kind: exercise
+        minutes: 30
+      - id: check
+        text: Explain why a noexcept move constructor changes how std::vector grows
+        kind: reflect
+        minutes: 5
+
+  - id: templates
+    title: "Templates: write once, many types"
+    module: cpp
+    requires: [production-cpp]
+    why: Templates let one order book work for any order or price type while compiling to code as fast as hand-written. They're also how the STL you use daily is built.
+    tasks:
+      - label: Learn the idea
+        anyOf:
+          - id: steagall
+            text: 'Watch "Back to Basics: Templates (part 1 of 2)" (Bob Steagall, CppCon 2021)'
+            kind: watch
+            minutes: 60
+            url: https://www.youtube.com/results?search_query=Back+to+Basics+Templates+part+1+of+2+Bob+Steagall+CppCon+2021
+          - id: josuttis
+            text: 'Watch "Back to Basics: Templates in C++" (Nicolai Josuttis, CppCon 2022)'
+            kind: watch
+            minutes: 60
+            url: https://www.youtube.com/results?search_query=Back+to+Basics+Templates+in+C%2B%2B+Nicolai+Josuttis+CppCon+2022
+      - id: build
+        text: Write a template PriceLevel<OrderT> with add, remove and front; use it with two different order structs
+        kind: exercise
+        minutes: 30
+
+  - id: compile-time
+    title: Doing work before the program runs
+    module: cpp
+    requires: [templates]
+    why: Anything computed at compile time costs zero nanoseconds on the hot path, like lookup tables, message sizes or picking buy/sell logic without a runtime branch.
+    tasks:
+      - label: Learn the idea
+        anyOf:
+          - id: schurr
+            text: 'Watch "constexpr: Introduction" (Scott Schurr, CppCon 2015)'
+            kind: watch
+            minutes: 50
+            url: https://www.youtube.com/results?search_query=constexpr+Introduction+Scott+Schurr+CppCon+2015
+          - id: grimm
+            text: 'Watch "Back to Basics: const and constexpr" (Rainer Grimm, CppCon 2021)'
+            kind: watch
+            minutes: 50
+            url: https://www.youtube.com/results?search_query=Back+to+Basics+const+and+constexpr+Rainer+Grimm+CppCon+2021
+      - id: side
+        text: Make PriceLevel take the side as a template parameter and pick the comparison with if constexpr
+        kind: exercise
+        minutes: 30
+      - id: check
+        text: In Compiler Explorer, confirm a constexpr function's result shows up as a constant in the assembly
+        kind: quiz
+        minutes: 15
+        url: https://godbolt.org/
+
+  - id: order-book-v1
+    title: "Project: order book v1"
+    type: project
+    module: cpp
+    requires: [book-by-hand, copies-and-moves, templates]
+    why: "Your first real exchange component: correct before fast. The tests you write now will guard every faster version later."
+    tasks:
+      - id: build
+        text: Implement add, cancel, modify and match with price-time priority, using std::map of price levels and std::list per level
+        kind: build
+        minutes: 240
+      - id: hand-test
+        text: Turn your hand-run sequence into a unit test and make it pass
+        kind: build
+        minutes: 45
+      - id: random-test
+        text: "Add a random test: 100k events, checking after each that best bid < best ask and no size goes negative"
+        kind: build
+        minutes: 60
+      - id: guess
+        text: Write down the 3 operations you suspect are slowest and why; you'll measure them next
+        kind: reflect
+        minutes: 10
+
+  - id: cpu-caches
+    title: How the CPU sees memory
+    module: performance
+    requires: [ownership-raii]
+    why: A trip to main memory costs around 100 times an L1 cache hit, so data layout often matters more than big-O. That's why fast order books don't look like textbook ones.
+    tasks:
+      - id: watch
+        text: Watch Scott Meyers, "CPU Caches and Why You Care" (code::dive 2014)
+        kind: watch
+        minutes: 75
+        url: https://www.youtube.com/watch?v=WDIkqP4JbkE
+      - id: bench
+        text: Time summing 1M ints in a vector vs a list, and a 2D array row-wise vs column-wise; explain each gap
+        kind: exercise
+        minutes: 30
+
+  - id: measuring
+    title: Measuring before optimising
+    module: performance
+    requires: [order-book-v1]
+    why: Intuition about speed is usually wrong. Trading firms care about tail latency (p99, p99.9) because the slowest message is the one that loses money.
+    tasks:
+      - id: watch
+        text: 'Watch Chandler Carruth, "Tuning C++: Benchmarks, and CPUs, and Compilers! Oh My!" (CppCon 2015)'
+        kind: watch
+        minutes: 90
+        url: https://www.youtube.com/watch?v=nXaxk27zwlk
+      - id: read
+        text: Read the Google Benchmark user guide sections "Passing Arguments" and "Preventing Optimization"
+        kind: read
+        minutes: 20
+        url: https://github.com/google/benchmark/blob/main/docs/user_guide.md
+      - id: bench
+        text: Benchmark v1's add, cancel and match; record p50, p99 and p99.9 over 1M replayed events
+        kind: exercise
+        minutes: 60
+      - id: perf
+        text: Run perf record / perf report on the replay and name the top 3 hot functions
+        kind: exercise
+        minutes: 30
+        url: https://www.brendangregg.com/perf.html
+
+  - id: no-allocation
+    title: No allocation on the hot path
+    module: performance
+    requires: [cpu-caches]
+    why: A call to malloc can take microseconds when it reaches the OS. Fast engines allocate everything up front and reuse it, so a busy market never triggers an allocation.
+    tasks:
+      - label: Learn the idea
+        anyOf:
+          - id: carpenter
+            text: 'Watch "Back to Basics: Custom Allocators Explained" (Kevin Carpenter, CppCon 2025)'
+            kind: watch
+            minutes: 60
+            url: https://www.youtube.com/results?search_query=Back+to+Basics+Custom+Allocators+Explained+Kevin+Carpenter+CppCon+2025
+          - id: lakos
+            text: Watch "Local (Arena) Memory Allocators" (John Lakos, Meeting C++ 2017)
+            kind: watch
+            minutes: 60
+            url: https://www.youtube.com/results?search_query=Local+Arena+Memory+Allocators+John+Lakos+Meeting+C%2B%2B+2017
+      - id: pool
+        text: Write a fixed-size Order pool (preallocated array + free list) and benchmark it against new/delete
+        kind: exercise
+        minutes: 60
+
+  - id: compiler-output
+    title: What the compiler did with your code
+    module: performance
+    requires: [compile-time]
+    why: Reading the assembly is how you check that an abstraction really costs nothing, and it comes up constantly in low-latency interviews.
+    tasks:
+      - id: watch
+        text: Watch Matt Godbolt, "What Has My Compiler Done for Me Lately?" (CppCon 2017)
+        kind: watch
+        minutes: 60
+        url: https://www.youtube.com/watch?v=bSkpMdDe4g4
+      - id: compare
+        text: In Compiler Explorer at -O2, compare a virtual call, a template call and a std::function call doing the same work; note what gets inlined
+        kind: exercise
+        minutes: 30
+        url: https://godbolt.org/
+
+  - id: trading-cpp
+    title: How trading firms write fast C++
+    module: performance
+    requires: [measuring, no-allocation, compiler-output]
+    why: Two Optiver engineers show how everything in this module comes together in real trading systems, order books included.
+    tasks:
+      - id: cook
+        text: Watch Carl Cook, "When a Microsecond Is an Eternity" (CppCon 2017)
+        kind: watch
+        minutes: 60
+        url: https://www.youtube.com/watch?v=NH1Tta7purM
+      - id: gross
+        text: 'Watch David Gross, "When Nanoseconds Matter: Ultrafast Trading Systems in C++" (CppCon 2024), especially the order book part'
+        kind: watch
+        minutes: 90
+        url: https://www.optiver.com/insights/technology-blog/designing-low-latency-cpp-systems/
+      - id: plan
+        text: List 5 changes you'd make to order book v1 based on these talks, each with its reason
+        kind: reflect
+        minutes: 20
+
+  - id: order-book-v2
+    title: "Project: order book v2"
+    type: project
+    module: performance
+    requires: [trading-cpp]
+    why: Rebuilding the same component for speed while v1's tests stay unchanged is exactly what exchange work looks like, and the before/after numbers make a great interview story.
+    tasks:
+      - id: build
+        text: Rebuild with a price-indexed array of levels, intrusive order lists and a preallocated order pool; keep the same interface
+        kind: build
+        minutes: 300
+      - id: tests
+        text: Run v1's full test suite against v2, unchanged, until it passes
+        kind: build
+        minutes: 30
+      - id: compare
+        text: Benchmark v2 against v1 on the same replay; write a p50/p99/p99.9 table and explain each win
+        kind: exercise
+        minutes: 60
+
+  - id: single-threaded-engine
+    title: Why the engine is single-threaded
+    module: concurrency
+    requires: [path-of-an-order]
+    why: Fairness needs one agreed order of events. One thread working through a sequenced stream is deterministic, easy to test and replay, and needs no locks on the hot path.
+    tasks:
+      - id: read
+        text: Read Martin Fowler's "The LMAX Architecture" from the start through the Business Logic Processor section
+        kind: read
+        minutes: 30
+        url: https://martinfowler.com/articles/lmax.html
+      - id: check
+        text: Explain in 5 sentences why two threads matching the same book would break price-time priority
+        kind: reflect
+        minutes: 10
+
+  - id: sequencer-journal
+    title: Sequencer, journal and replay
+    module: concurrency
+    requires: [single-threaded-engine]
+    why: If every input is sequenced and written down, you can rebuild the engine's exact state after a crash or replay a whole day to debug. That's how Omega can replay a live market reproducibly.
+    tasks:
+      - id: read
+        text: "Read the rest of Fowler's LMAX article: the input/output disruptors, journaling and replication"
+        kind: read
+        minutes: 30
+        url: https://martinfowler.com/articles/lmax.html
+      - id: design
+        text: "On paper, design how your exchange journals inputs and recovers after a crash: what's written, where, and what happens on restart"
+        kind: exercise
+        minutes: 30
+
+  - id: atomics
+    title: Atomics and memory ordering
+    module: concurrency
+    requires: [cpu-caches]
+    why: Threads handing orders between gateway and engine must agree on what the other wrote. The memory model gives the rules; getting them wrong causes bugs that show up once a week in production.
+    tasks:
+      - id: watch
+        text: Watch Herb Sutter, "atomic<> Weapons", part 1
+        kind: watch
+        minutes: 90
+        url: https://herbsutter.com/2013/02/11/atomic-weapons-the-c-memory-model-and-modern-hardware/
+      - id: handoff
+        text: Write a flag-and-data handoff between two threads, first relaxed, then acquire/release; run with -fsanitize=thread and explain the reports
+        kind: exercise
+        minutes: 40
+
+  - id: spsc-queue
+    title: "Mini-project: a lock-free queue"
+    type: project
+    module: concurrency
+    requires: [atomics, measuring]
+    why: The single-producer single-consumer ring buffer is the pipe between every stage of a trading system, and "implement one" is a classic HFT interview question.
+    tasks:
+      - id: watch
+        text: Watch Charles Frasch, "Single Producer Single Consumer Lock-free FIFO From the Ground Up" (CppCon 2023)
+        kind: watch
+        minutes: 60
+        url: https://www.youtube.com/results?search_query=Single+Producer+Single+Consumer+Lock-free+FIFO+From+the+Ground+Up+Charles+Frasch+CppCon+2023
+      - id: build
+        text: Implement your own SPSC ring buffer from scratch, with tests that pass under ThreadSanitizer
+        kind: build
+        minutes: 120
+      - id: bench
+        text: "Benchmark it against mutex + std::queue and against rigtorp's SPSCQueue; explain the gaps (hint: cache-line padding)"
+        kind: exercise
+        minutes: 45
+        url: https://github.com/rigtorp/SPSCQueue
+
+  - id: exchange-pipeline
+    title: "Project: the exchange pipeline"
+    type: project
+    module: concurrency
+    requires: [order-book-v2, spsc-queue, sequencer-journal]
+    why: "This is a miniature of the exchange you'll build at Omega: separate stages connected by queues, with the deterministic engine in the middle."
+    tasks:
+      - id: build
+        text: Build gateway thread (orders from a file) → SPSC queue → engine thread (v2 book) → SPSC queue → publisher thread (fills + book updates)
+        kind: build
+        minutes: 240
+      - id: journal
+        text: Add sequence numbers and an input journal; prove determinism by replaying the journal and getting identical output
+        kind: build
+        minutes: 90
+      - id: latency
+        text: Timestamp each order in and out and report end-to-end p50 and p99
+        kind: exercise
+        minutes: 45
+
+  - id: binary-messages
+    title: Binary messages
+    module: networking
+    requires: [market-data, ownership-raii]
+    why: Real feeds and order entry speak compact binary formats. Parsing them without copying or allocating is the first thing a feed handler must do fast.
+    tasks:
+      - id: read
+        text: Read the ITCH 5.0 spec's data types section and the Add Order and Order Executed message layouts
+        kind: read
+        minutes: 30
+        url: https://www.nasdaqtrader.com/content/technicalsupport/specifications/dataproducts/NQTVITCHspecification.pdf
+      - id: parse
+        text: "Parse those two messages from a byte buffer: big-endian fields, unaligned reads via memcpy rather than reinterpret_cast"
+        kind: exercise
+        minutes: 60
+      - id: check
+        text: Explain why casting the buffer to a packed struct pointer can be undefined behaviour
+        kind: reflect
+        minutes: 10
+
+  - id: networking-basics
+    title: Networking basics
+    module: networking
+    requires: [path-of-an-order]
+    why: Orders usually arrive over TCP and market data goes out over UDP multicast. Knowing why each is chosen explains a lot of exchange architecture.
+    tasks:
+      - id: read
+        text: Read Beej's Guide to Network Programming, chapters 2, 5 and 6
+        kind: read
+        minutes: 60
+        url: https://beej.us/guide/bgnet/
+      - id: listen
+        text: Listen to the rest of "Multicast and the Markets" (Signals and Threads)
+        kind: watch
+        minutes: 30
+        url: https://signalsandthreads.com/multicast-and-the-markets/
+      - id: build
+        text: Write a TCP echo server and client, then a UDP multicast sender and receiver on localhost
+        kind: build
+        minutes: 60
+
+  - id: event-loops
+    title: Event loops and busy polling
+    module: networking
+    requires: [networking-basics]
+    why: A gateway serves many connections from one thread with an event loop. Low-latency systems often spin on the socket instead of sleeping, because waking up costs microseconds.
+    tasks:
+      - id: read
+        text: Read the epoll(7) man page
+        kind: read
+        minutes: 20
+        url: https://man7.org/linux/man-pages/man7/epoll.7.html
+      - id: build
+        text: Turn your TCP server into a non-blocking epoll server for 100 clients; add a busy-poll mode and compare latency
+        kind: build
+        minutes: 120
+      - id: check
+        text: Write down when you would and wouldn't busy-poll (CPU cost vs latency)
+        kind: reflect
+        minutes: 10
+
+  - id: feed-handler
+    title: "Project: feed handler (order book v3)"
+    type: project
+    module: networking
+    requires: [binary-messages, event-loops, exchange-pipeline]
+    why: "This closes the loop for Omega: a real market feed rebuilds a live book inside your exchange, and you control which participants stay in it."
+    tasks:
+      - id: data
+        text: Download one sample day from Nasdaq's ITCH sample server (several GB; the BX or PSX files are smaller)
+        kind: practice
+        minutes: 15
+        url: https://emi.nasdaq.com/ITCH/
+      - id: rebuild
+        text: Parse the full file and rebuild one stock's book with v2; sanity-check the top of book at several timestamps
+        kind: build
+        minutes: 240
+      - id: omega
+        text: Feed the replay into your pipeline, drop every order attributed to one firm's MPID, and log how the book and fills change
+        kind: build
+        minutes: 120
+      - id: speed
+        text: Measure messages per second and per-message parse latency
+        kind: exercise
+        minutes: 30
+
+  - id: object-model
+    title: The C++ object model
+    module: depth
+    requires: [order-book-v1]
+    why: '"What does this class look like in memory?" is an interview favourite: vtables, padding and alignment explain both performance surprises and sizeof puzzles.'
+    tasks:
+      - id: watch
+        text: Watch Arthur O'Dwyer, "dynamic_cast From Scratch" (CppCon 2017)
+        kind: watch
+        minutes: 60
+        url: https://www.youtube.com/results?search_query=dynamic_cast+From+Scratch+Arthur+O%27Dwyer+CppCon+2017
+      - id: predict
+        text: Predict sizeof and layout of 5 structs (padding, a vptr, inheritance), then check with clang -Xclang -fdump-record-layouts
+        kind: exercise
+        minutes: 30
+      - id: apply
+        text: Reorder your Order struct's fields to remove padding and measure whether v2 gets faster
+        kind: exercise
+        minutes: 20
+
+  - id: undefined-behaviour
+    title: Undefined behaviour
+    module: depth
+    requires: [order-book-v1]
+    why: UB is why code that works at -O0 breaks at -O3, and spotting it in a snippet is a standard C++ interview question.
+    tasks:
+      - id: read
+        text: Read John Regehr, "A Guide to Undefined Behavior in C and C++, Part 1"
+        kind: read
+        minutes: 30
+        url: https://blog.regehr.org/archives/213
+      - id: ubsan
+        text: Run your whole test suite with -fsanitize=undefined and fix everything it reports
+        kind: exercise
+        minutes: 30
+      - id: check
+        text: Write 5 one-line UB snippets (overflow, out of bounds, data race, dangling ref, aliasing); say what the compiler may do
+        kind: quiz
+        minutes: 20
+
+  - id: checkpoint-cpp
+    title: "Checkpoint: C++ interview drill"
+    type: checkpoint
+    module: depth
+    requires: [object-model, undefined-behaviour, trading-cpp, atomics]
+    why: "Turns everything you built into interview answers: you should be able to justify each choice in your exchange from the language and hardware level."
+    tasks:
+      - id: mock
+        text: "Run an interview-lab mock session on this course's topics: moves, templates, atomics, caches, object layout, UB"
+        kind: practice
+        minutes: 60
+      - id: blank
+        text: From a blank file, implement an SPSC queue and a simple order book in 45 minutes each, without looking at your code
+        kind: practice
+        minutes: 90
+      - id: redo
+        text: Write down your 3 weakest answers and redo the check task of the node each one belongs to
+        kind: reflect
+        minutes: 15
+
+  - id: final-design-review
+    title: "Final: design review of your exchange"
+    type: checkpoint
+    module: depth
+    requires: [exchange-pipeline, feed-handler, checkpoint-cpp]
+    why: Presenting and defending a design is what makes you someone the team trusts with a component.
+    tasks:
+      - id: doc
+        text: "Write a 2-page design doc: components, threads, data structures, measured latencies, and what you'd change for Omega"
+        kind: build
+        minutes: 120
+      - id: present
+        text: Present it in 15 minutes to a teammate (or record yourself) and answer 3 hard questions
+        kind: reflect
+        minutes: 45
+      - id: own
+        text: Map each of your components to Omega's exchange and pick the one you'd like to own
+        kind: reflect
+        minutes: 20

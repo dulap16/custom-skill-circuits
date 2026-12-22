@@ -732,6 +732,7 @@ nodes:
         kind: read
         minutes: 60
         book: rm0390
+        sections: ["26.6", "26.6.4"]
       - id: check
         text: Work out the clock settings for 48 kHz stereo and how far off the real sample rate is
         kind: exercise

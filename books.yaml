@@ -21,11 +21,13 @@ books:
     title: STM32 Cortex-M4 programming manual (PM0214)
     author: STMicroelectronics
     url: https://www.st.com/en/microcontrollers-microprocessors/stm32f4-series/documentation.html
+    pdf: https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf
 
   - id: rm0390
     title: STM32F446 reference manual (RM0390)
     author: STMicroelectronics
     url: https://www.st.com/en/microcontrollers-microprocessors/stm32f4-series/documentation.html
+    pdf: https://www.st.com/resource/en/reference_manual/rm0390-stm32f446xx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf
 
   - id: dsp-guide
     title: The Scientist and Engineer's Guide to Digital Signal Processing

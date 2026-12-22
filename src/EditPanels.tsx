@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import {
   NODE_TYPES,
   type AnyOfGroup,
@@ -42,6 +43,27 @@ const move = <T,>(arr: T[], i: number, d: number) => {
   [arr[i], arr[j]] = [arr[j], arr[i]];
 };
 
+/** A textarea that grows with its text, so nothing is ever cut off. */
+export function AutoTextarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { value: string }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + 2}px`;
+  }, [props.value]);
+  return <textarea ref={ref} rows={1} {...props} />;
+}
+
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+};
+
+/** One task: its text, then a quiet line with kind, minutes and link. Buttons show on hover. */
 function TaskFields({
   task,
   onChange,
@@ -51,38 +73,59 @@ function TaskFields({
   onChange: (fn: (t: Task) => void) => void;
   controls: React.ReactNode;
 }) {
+  const [linkOpen, setLinkOpen] = useState(false);
   return (
     <div className="edit-task">
-      <textarea
-        rows={2}
+      <AutoTextarea
+        className="task-text-input"
         placeholder="Read §4.3 of …  (start with a verb, name the exact source)"
         value={task.text}
         onChange={(e) => onChange((t) => void (t.text = e.target.value))}
       />
-      <div className="edit-task-row">
-        <select value={task.kind ?? ''} onChange={(e) => onChange((t) => void (t.kind = (e.target.value || undefined) as TaskKind))}>
+      <div className="edit-task-meta">
+        <select
+          className="kind-select"
+          title="Kind"
+          value={task.kind ?? ''}
+          onChange={(e) => onChange((t) => void (t.kind = (e.target.value || undefined) as TaskKind))}
+        >
           {TASK_KINDS.map((k) => (
             <option key={k}>{k}</option>
           ))}
         </select>
-        <input
-          type="number"
-          min={1}
-          className="minutes"
-          title="Minutes"
-          value={task.minutes ?? ''}
-          onChange={(e) => onChange((t) => void (t.minutes = e.target.value ? Math.max(1, Number(e.target.value)) : undefined))}
-        />
-        <span className="muted small">min</span>
+        <label className="minutes-field" title="Minutes">
+          <input
+            type="number"
+            min={1}
+            value={task.minutes ?? ''}
+            onChange={(e) => onChange((t) => void (t.minutes = e.target.value ? Math.max(1, Number(e.target.value)) : undefined))}
+          />
+          min
+        </label>
+        {!linkOpen &&
+          (task.url ? (
+            <button className="link-chip" title={task.url} onClick={() => setLinkOpen(true)}>
+              🔗 {hostOf(task.url)}
+            </button>
+          ) : (
+            <button className="link-chip add reveal" onClick={() => setLinkOpen(true)}>
+              + link
+            </button>
+          ))}
         <span className="spacer" />
-        {controls}
+        <span className="reveal">{controls}</span>
       </div>
-      <input
-        className="url"
-        placeholder="link (optional)"
-        value={task.url ?? ''}
-        onChange={(e) => onChange((t) => void (t.url = e.target.value || undefined))}
-      />
+      {linkOpen && (
+        <input
+          className="url"
+          autoFocus
+          placeholder="https://…"
+          value={task.url ?? ''}
+          onChange={(e) => onChange((t) => void (t.url = e.target.value.trim() || undefined))}
+          onBlur={() => setLinkOpen(false)}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === 'Escape') && e.currentTarget.blur()}
+        />
+      )}
     </div>
   );
 }
@@ -153,21 +196,22 @@ export function NodeEditor({ draft, node, edit }: { draft: Course; node: CourseN
       </div>
       <label className="field">
         <span>Why it's useful</span>
-        <textarea rows={3} value={node.why ?? ''} onChange={(e) => upd((n) => void (n.why = e.target.value || undefined))} />
+        <AutoTextarea value={node.why ?? ''} onChange={(e) => upd((n) => void (n.why = e.target.value || undefined))} />
       </label>
 
       <h3>Tasks</h3>
       <div className="edit-tasks">
         {node.tasks.map((item, i) =>
           isGroup(item) ? (
-            <div key={i} className="anyof edit-group">
+            <div key={i} className="edit-group">
               <div className="edit-group-head">
                 <input
+                  className="group-label"
                   placeholder="Do one of these"
                   value={item.label ?? ''}
                   onChange={(e) => updItem(i, (it) => void ((it as AnyOfGroup).label = e.target.value || undefined))}
                 />
-                {itemControls(i)}
+                <span className="reveal">{itemControls(i)}</span>
               </div>
               {item.anyOf.map((t, k) => (
                 <div key={t.id}>

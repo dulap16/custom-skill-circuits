@@ -327,17 +327,59 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--b
 .field > span { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .field-row { display: flex; gap: 10px; }
 .field-row .field { flex: 1; min-width: 0; }
-.edit-tasks { display: flex; flex-direction: column; gap: 8px; }
-.edit-plain, .edit-group { background: var(--card); border-radius: var(--r); padding: 9px; animation: fade-up 0.35s var(--ease) backwards; }
-.edit-group { border: 1px dashed var(--border-strong); }
-.edit-group-head { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
-.edit-task { display: flex; flex-direction: column; gap: 6px; }
-.edit-task-row { display: flex; gap: 6px; align-items: center; }
-.edit-task-row select { width: auto; }
-.edit-task-row input.minutes { width: 62px; }
-.edit-task-row .spacer { flex: 1; }
-.edit-task input.url { font-size: 12px; padding: 5px 9px; }
-.item-controls { display: flex; }
+.edit-tasks { display: flex; flex-direction: column; }
+.edit-plain, .edit-group { padding: 10px 0; border-top: 1px solid var(--border); animation: fade-up 0.35s var(--ease) backwards; }
+.edit-tasks > :first-child { border-top: none; padding-top: 2px; }
+.edit-group { padding-left: 12px; border-left: 2px solid var(--border-strong); margin: 4px 0; border-top: none; }
+.edit-group-head { display: flex; gap: 6px; align-items: center; }
+.edit-group .or { font-size: 11px; color: var(--faint); margin: 4px 0; text-align: left; }
+.edit-group > button.link, .edit-tasks > button.link { align-self: flex-start; }
+.edit-group { display: flex; flex-direction: column; }
+.edit-task { display: flex; flex-direction: column; gap: 3px; }
+
+/* inputs that look like text until you hover or type in them */
+.edit-panel .task-text-input, .edit-panel .group-label {
+  border-color: transparent; background: transparent; resize: none; overflow: hidden;
+  padding: 5px 7px; margin-left: -7px; width: calc(100% + 7px); font-size: 13.5px; line-height: 1.45;
+}
+.edit-panel .group-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.edit-panel .task-text-input:hover, .edit-panel .group-label:hover { background: rgba(255, 255, 255, 0.025); border-color: transparent; }
+.edit-panel .task-text-input:focus, .edit-panel .group-label:focus { background: var(--bg); border-color: var(--blue); }
+.edit-panel .field textarea { overflow: hidden; resize: none; }
+
+.edit-task-meta { display: flex; align-items: center; gap: 4px; min-height: 26px; font-size: 12px; color: var(--muted); }
+.edit-task-meta .spacer { flex: 1; }
+.edit-panel .edit-task-meta select.kind-select {
+  width: auto; field-sizing: content; appearance: none; -webkit-appearance: none; cursor: pointer;
+  padding: 2px 9px; border-radius: 99px; border: 1px solid transparent; background: rgba(255, 255, 255, 0.05);
+  font-size: 12px; color: var(--soft);
+}
+.edit-panel .edit-task-meta select.kind-select:hover { background: rgba(255, 255, 255, 0.09); }
+.minutes-field { display: inline-flex; align-items: center; gap: 2px; padding: 0 4px; }
+.edit-panel .minutes-field input {
+  width: 34px; field-sizing: content; min-width: 2ch; padding: 2px 3px; text-align: right; font-size: 12px; color: var(--soft);
+  border-color: transparent; background: transparent; -moz-appearance: textfield;
+}
+.minutes-field input::-webkit-inner-spin-button, .minutes-field input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.edit-panel .minutes-field input:hover { background: rgba(255, 255, 255, 0.05); }
+.edit-panel .minutes-field input:focus { background: var(--bg); border-color: var(--blue); }
+.link-chip {
+  background: none; border: none; padding: 2px 6px; border-radius: 6px; font-size: 12px; color: var(--blue);
+  max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.link-chip:hover { background: rgba(106, 169, 255, 0.1); }
+.link-chip.add { color: var(--muted); }
+.edit-panel .edit-task input.url { font-size: 12px; padding: 4px 8px; animation: slide-down 0.2s var(--ease); }
+.edit-task-meta button.icon { padding: 2px 6px; font-size: 12px; }
+
+/* row buttons appear on hover or while you're editing that task */
+.reveal { opacity: 0; transition: opacity 0.18s; display: inline-flex; align-items: center; flex-shrink: 0; white-space: nowrap; }
+.reveal .item-controls { display: inline-flex; }
+.edit-plain:hover .reveal, .edit-plain:focus-within .reveal,
+.edit-group-head:hover .reveal, .edit-group-head:focus-within .reveal,
+.edit-group .edit-task:hover .reveal, .edit-group .edit-task:focus-within .reveal { opacity: 1; }
+@media (hover: none) { .reveal { opacity: 0.7; } }
+
 .edit-module { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; animation: fade-up 0.3s var(--ease) backwards; }
 .edit-module input[type='color'] { width: 36px; height: 32px; padding: 3px; flex-shrink: 0; cursor: pointer; }
 

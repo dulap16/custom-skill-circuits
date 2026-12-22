@@ -1,0 +1,14 @@
+question: Explain why shortest period first is the best fixed order, and why it can still miss deadlines below 100% load
+text: It's because it's the best
+rounds:
+  - at: 2026-12-22T08:38:28.272Z
+    challenge: "You wrote \"it's because it's the best\", which only restates the claim. Take two tasks on one processor: A with period 4 and run time 1, and B with period 10 and run time 4. Suppose both are released at time 0 and you give B the higher priority. What happens to A's first deadline, and what changes if A goes first instead?"
+    holds: false
+    answer: Hmm I understand
+  - at: 2026-12-22T08:38:48.633Z
+    challenge: "\"Hmm I understand\" doesn't tell me what happens yet, so let's take one piece. Same two tasks, both released at time 0: A (period 4, run time 1) and B (period 10, run time 4). B has the higher priority, so B runs first. At what time does A first get the processor, and is that before or after A's deadline at time 4? The \"invent a rule, then try to break it\" task is built for exactly this."
+    holds: false
+    answer: I get it
+  - at: 2026-12-22T08:39:00.678Z
+    challenge: "\"I get it\" still doesn't show me a step, so let's go smaller. B has the higher priority and needs 4 units of processor time, starting at time 0. Nothing can interrupt it. At what time does B finish its first job? Write down that one number. If it doesn't come easily, go back to the \"invent a fixed priority rule, then try to break it\" task and draw this timeline unit by unit."
+    holds: false

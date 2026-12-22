@@ -27,15 +27,15 @@ modules:
 deadlines:
   - id: kernel-core-done
     title: Kernel core running
-    date: 2027-01-06
+    date: 2027-01-13
     nodes: [checkpoint-kernel-core]
   - id: kernel-api-done
     title: Kernel API complete
-    date: 2027-01-12
+    date: 2027-01-18
     nodes: [checkpoint-kernel-api]
   - id: synth-playable
     title: Synth playable on the kernel
-    date: 2027-01-24
+    date: 2027-01-25
     nodes: [input-controls]
   - id: report-submitted
     title: Report submitted

@@ -14,36 +14,46 @@ and a node unlocks once every node it `requires` is complete.
 1. Read `references/STYLE_GUIDE.md` in full. Its **Lessons learned** section is
    the owner's own feedback and overrides everything above it.
 2. Read `references/COURSE_FORMAT.md` for the exact YAML format and rules.
-3. Skim `references/example-course.yaml` for tone and granularity.
+3. Read `references/example-course.yaml` for tone: how short the task names and whys
+   are, what is linked, and what is optional.
 
 ## Workflow
 
 1. **Use what's in this chat or project.** Project files, notes, syllabi,
    reading lists and earlier messages are the best sources for concrete tasks
    ("Read pages 12–30 of <file in this project>"). Prefer them over generic
-   resources, and never invent URLs.
+   resources.
 2. **Ask only what you can't infer**, at most three short questions, then stop
    and wait: the goal and deadline, what they already know, which resources they
    have. If the conversation already answers these, build straight away.
-3. **Plan the graph**: 2–6 modules (umbrella concepts, never difficulty levels),
+3. **Find the resources before you plan.** If you can search the web, do it for every
+   module: a good explanation, exercises (with solutions if possible), old exam
+   questions, and one story or article that makes the topic interesting. Open the
+   pages you want to link and check they are what you think. Search again rather than
+   settling for a book chapter or a search-results link. If you can't search the web,
+   say so before you build, and leave `url` out instead of guessing.
+4. **Plan the graph**: 2–6 modules (umbrella concepts, never difficulty levels),
    nodes with only their direct prerequisites,
-   ending in a checkpoint or project. For more than ~25 nodes, show the plan as a
+   ending in a checkpoint or project, plus the optional extras. For more than ~25 nodes, show the plan as a
    compact list first and let them adjust it.
-4. **Write the file** `<course-id>.yaml`, where the course id is kebab-case and
+5. **Write the file** `<course-id>.yaml`, where the course id is kebab-case and
    matches the file name. If the user gave a date ("by March 1"), add a
    `deadlines` entry listing only the target nodes.
-5. **Validate** when you can run code:
+6. **Read it back as the owner.** Cut every why that needs the course to be understood,
+   every bracketed list of terms, and every task name longer than it has to be. The
+   difficulty belongs in the resources and exercises, not in the wording.
+7. **Validate** when you can run code:
    `node <this skill's folder>/scripts/validate.cjs <course-id>.yaml` (the file
    must be named after the course id). Fix every error and warning, then
    validate again. If you can't run code, check the hard rules in
    COURSE_FORMAT.md by hand.
-6. **Deliver** the course as a downloadable `<course-id>.yaml` file when you can
+8. **Deliver** the course as a downloadable `<course-id>.yaml` file when you can
    create files. Otherwise give the whole course in one ```yaml code block and
    nothing else inside it.
-7. **Close with three lines**: the number of nodes and modules, total estimated
-   hours, and how to add it: *Skill Circuits home page → Import course → drop the
+9. **Close with three lines**: the number of nodes and modules, total estimated
+   hours (required and optional separately), and how to add it: *Skill Circuits home page → Import course → drop the
    file in (or paste the text) → Import.* Mention anything you couldn't verify,
-   such as a section number you guessed.
+   such as a section number you guessed or a link you couldn't open.
 
 ## Changing an existing course
 

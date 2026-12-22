@@ -63,15 +63,30 @@ const hostOf = (url: string) => {
   }
 };
 
+function OptionalToggle({ on, set }: { on?: boolean; set: (v: true | undefined) => void }) {
+  return (
+    <button
+      className={`link-chip ${on ? 'optional-on' : 'add reveal'}`}
+      title={on ? 'Optional: not needed to finish the node. Click to make it required' : 'Make this optional'}
+      aria-pressed={Boolean(on)}
+      onClick={() => set(on ? undefined : true)}
+    >
+      optional
+    </button>
+  );
+}
+
 /** One task: its text, then a quiet line with kind, minutes and link. Buttons show on hover. */
 function TaskFields({
   task,
   onChange,
   controls,
+  inChoice,
 }: {
   task: Task;
   onChange: (fn: (t: Task) => void) => void;
   controls: React.ReactNode;
+  inChoice?: boolean;
 }) {
   const [linkOpen, setLinkOpen] = useState(false);
   return (
@@ -112,6 +127,7 @@ function TaskFields({
               + link
             </button>
           ))}
+        {!inChoice && <OptionalToggle on={task.optional} set={(v) => onChange((t) => void (t.optional = v))} />}
         <span className="spacer" />
         <span className="reveal">{controls}</span>
       </div>
@@ -208,6 +224,10 @@ export function NodeEditor({ draft, node, edit }: { draft: Course; node: CourseN
           </select>
         </label>
       </div>
+      <label className="check-field">
+        <input type="checkbox" checked={Boolean(node.optional)} onChange={(e) => upd((n) => void (n.optional = e.target.checked || undefined))} />
+        Optional <span className="muted small">never locks other nodes, and isn't planned or counted</span>
+      </label>
       <label className="field">
         <span>Why it's useful</span>
         <AutoTextarea value={node.why ?? ''} onChange={(e) => upd((n) => void (n.why = e.target.value || undefined))} />
@@ -225,12 +245,14 @@ export function NodeEditor({ draft, node, edit }: { draft: Course; node: CourseN
                   value={item.label ?? ''}
                   onChange={(e) => updItem(i, (it) => void ((it as AnyOfGroup).label = e.target.value || undefined))}
                 />
+                <OptionalToggle on={item.optional} set={(v) => updItem(i, (it) => void (it.optional = v))} />
                 <span className="reveal">{itemControls(i)}</span>
               </div>
               {item.anyOf.map((t, k) => (
                 <div key={t.id}>
                   {k > 0 && <div className="or">or</div>}
                   <TaskFields
+                    inChoice
                     task={t}
                     onChange={(fn) => updItem(i, (it) => fn((it as AnyOfGroup).anyOf[k]))}
                     controls={
@@ -241,7 +263,7 @@ export function NodeEditor({ draft, node, edit }: { draft: Course; node: CourseN
                           upd((n) => {
                             const g = n.tasks[i] as AnyOfGroup;
                             g.anyOf.splice(k, 1);
-                            if (g.anyOf.length === 1) n.tasks[i] = g.anyOf[0]; // a choice of one is a task
+                            if (g.anyOf.length === 1) n.tasks[i] = { ...g.anyOf[0], optional: g.optional }; // a choice of one is a task
                           })
                         }
                       >
@@ -265,7 +287,12 @@ export function NodeEditor({ draft, node, edit }: { draft: Course; node: CourseN
                     <button
                       className="icon"
                       title="Add an alternative (do this OR that)"
-                      onClick={() => upd((n) => void (n.tasks[i] = { anyOf: [n.tasks[i] as Task, newTask()] }))}
+                      onClick={() =>
+                        upd((n) => {
+                          const { optional, ...t } = n.tasks[i] as Task;
+                          n.tasks[i] = { anyOf: [t, newTask()], optional };
+                        })
+                      }
                     >
                       or
                     </button>

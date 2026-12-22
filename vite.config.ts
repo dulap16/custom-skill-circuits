@@ -5,6 +5,6 @@ import { devApi } from './scripts/devApi.ts';
 export default defineConfig({
   plugins: [react(), devApi()],
   base: './',
-  // progress.json changes on every checkbox; it isn't part of the app's code.
-  server: { watch: { ignored: ['**/progress.json', '**/progress.json.tmp'] } },
+  // These change while studying; they aren't part of the app's code.
+  server: { watch: { ignored: ['**/progress.json', '**/progress.json.tmp', '**/explanations/**'] } },
 });

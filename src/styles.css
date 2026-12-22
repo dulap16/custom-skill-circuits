@@ -548,3 +548,24 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--b
 @media (prefers-reduced-motion: reduce) {
   .module-chip, .module-box, .react-flow__node-module { animation: none; transition: none; }
 }
+
+/* ============================================================ explain page */
+.explain-page { max-width: 720px; margin: 0 auto; padding: 44px 24px 120px; }
+.explain-page h1 { font-size: 23px; font-weight: 650; line-height: 1.35; margin: 14px 0 10px; text-wrap: balance; }
+.explain-page textarea { width: 100%; resize: none; overflow: hidden; line-height: 1.65; font-size: 15px; }
+.explain-page textarea.explain-text { min-height: 220px; padding: 16px 18px; margin-top: 10px; border-radius: var(--r); }
+.explain-page textarea.answer { min-height: 72px; padding: 12px 14px; }
+.explain-page .round { margin-top: 22px; animation: fade-up 0.4s var(--ease) backwards; }
+.challenge { border-left: 2px solid var(--amber); padding: 2px 0 2px 16px; margin-bottom: 12px; }
+.challenge.holds { border-color: var(--green); }
+.challenge-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--amber); }
+.challenge.holds .challenge-label { color: var(--green); }
+.challenge p, .answer-text { margin: 4px 0 0; font-size: 15px; line-height: 1.6; white-space: pre-wrap; }
+.answer-text { color: var(--soft); padding-left: 18px; }
+.explain-page .error-box { margin-top: 18px; }
+.explain-page .error-box p { margin: 0 0 6px; }
+.save-state { margin-left: auto; }
+.points { margin-top: 32px; color: var(--soft); font-size: 14px; line-height: 1.6; }
+.points summary { cursor: pointer; color: var(--muted); }
+.points li { margin-top: 6px; }
+.edit-panel textarea.points-input { font-size: 12px; overflow: hidden; resize: none; }

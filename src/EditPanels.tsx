@@ -115,6 +115,20 @@ function TaskFields({
         <span className="spacer" />
         <span className="reveal">{controls}</span>
       </div>
+      {task.kind === 'explain' && (
+        <AutoTextarea
+          className="points-input"
+          placeholder="Must cover, one point per line (hidden until the task is done)"
+          value={(task.points ?? []).join('\n')}
+          onChange={(e) => onChange((t) => void (t.points = e.target.value ? e.target.value.split('\n') : undefined))}
+          onBlur={() =>
+            onChange((t) => {
+              const points = (t.points ?? []).map((p) => p.trim()).filter(Boolean);
+              t.points = points.length ? points : undefined;
+            })
+          }
+        />
+      )}
       {linkOpen && (
         <input
           className="url"

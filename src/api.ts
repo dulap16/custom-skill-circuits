@@ -1,5 +1,6 @@
 // Saving goes through the dev server (npm run dev), which writes the YAML files in
 // this repo. A static build (npm run build) is read-only.
+import { toExplanation, type Explanation, type Round } from './explain';
 import type { Issue } from './model';
 import { parseProgressJson, type AllProgress } from './storage';
 
@@ -50,4 +51,35 @@ export async function deleteCourseFile(file: string): Promise<string> {
   const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; movedTo?: string };
   if (!res.ok || !body.ok) throw new Error(body.error ?? `Delete failed (${res.status})`);
   return body.movedTo!;
+}
+
+// Explain tasks: see scripts/explainApi.ts.
+
+export interface ExplainRef {
+  course: string;
+  node: string;
+  task: string;
+}
+
+async function json<T>(res: Response): Promise<T> {
+  const body = (await res.json().catch(() => ({}))) as T & { error?: string };
+  if (!res.ok) throw new Error(body.error ?? `Request failed (${res.status})`);
+  return body;
+}
+
+const post = (url: string, body: object) =>
+  fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+export async function fetchExplanation(ref: ExplainRef): Promise<Explanation | null> {
+  const { explanation } = await json<{ explanation: unknown }>(await fetch(`/api/explanation?${new URLSearchParams({ ...ref })}`));
+  return explanation ? toExplanation(explanation) : null;
+}
+
+export async function saveExplanation(ref: ExplainRef, explanation: Explanation) {
+  await json(await post('/api/explanation', { ...ref, explanation }));
+}
+
+/** The sceptic's next question (takes several seconds). */
+export async function askSceptic(ref: ExplainRef, explanation: Explanation): Promise<Pick<Round, 'challenge' | 'holds'>> {
+  return json(await post('/api/challenge', { ...ref, explanation }));
 }

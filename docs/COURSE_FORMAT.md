@@ -31,13 +31,19 @@ nodes:
     tasks:
       - id: read                 # unique within this node, NEVER renamed once used
         text: Read Buttazzo §4.3 "Rate Monotonic Scheduling"
-        kind: read               # read | watch | exercise | practice | build | reflect | quiz
+        kind: read               # read | watch | exercise | practice | build | reflect | explain | quiz
         minutes: 40
         url: https://...         # optional
       - label: Learn the bound   # optional heading for the choice
         anyOf:                   # done when ANY ONE option is checked
           - { id: video, text: "Watch ...", kind: watch, minutes: 20 }
           - { id: paper, text: "Read ...", kind: read, minutes: 45 }
+      - id: explain
+        text: Explain why shortest period first is the best fixed order
+        kind: explain            # opens a writing page where Claude questions the explanation
+        minutes: 20
+        points:                  # explain tasks only: what a full explanation must contain
+          - A task's worst case is being released together with every higher-priority task, because ...
 ```
 
 ## Semantics
@@ -52,6 +58,17 @@ nodes:
   That is why ids must stay stable: renaming an id silently un-checks it. Changing
   `text`, `minutes`, `url`, order, or adding new tasks is always safe. Adding a task
   to a completed node makes it incomplete again (intended: there is new work).
+
+## Explain tasks
+
+- Ticking one opens its page. The owner writes from a blank page, then **Challenge me**
+  has Claude ask one question at a time about the weakest step. It never gives the answer.
+- `points` go to Claude as its checklist and are shown to the owner once the task is done.
+- The text and the questions are saved in `explanations/<course>/<node>--<task>.yaml`.
+  Like progress, they are found by id, so don't rename ids.
+- Claude runs through the owner's own Claude Code (`claude -p`), with no tools. Without it,
+  the page offers the same instructions to paste into any Claude chat.
+- In a static build (`npm run build`) an explain task is an ordinary checkbox.
 
 ## Deadlines and the daily plan
 
@@ -85,6 +102,7 @@ above, so YAML comments in a course file are dropped on the first save from the 
 
 ## Soft rules (validator warnings)
 
+- every `explain` task has `points`, and only those do.
 - every task has `kind` and `minutes`; every node has a `why` (1–2 sentences, under 300 chars).
 - node fields other than id, title, type, module, requires, why and tasks are ignored
   and not shown (e.g. `notes`, `summary`): put that content in `why` or a task.

@@ -19,6 +19,11 @@ alternatives). A node unlocks when all the nodes it requires are complete.
 - `progress.json`: the owner's checked tasks (`"nodeId/taskId": ISO time` per
   course), written by the app through `scripts/devApi.ts`, mirrored in the browser's
   localStorage (`src/storage.ts`, `src/store.ts`). Don't edit it unless asked.
+- `explanations/<course>/<node>--<task>.yaml`: what the owner wrote for `explain`
+  tasks, and Claude's questions. Their own words: don't edit them, and don't write an
+  explanation for them.
+- `src/explain.ts` (file format and the sceptic's instructions), `src/ExplainPage.tsx`,
+  `scripts/explainApi.ts` (runs `claude -p`): explain tasks.
 - `src/`: React + React Flow UI.
 - `scripts/start.mjs`: `npm start`; installs dependencies when the lockfile changed,
   then starts the dev server and opens the browser. `Skill Circuits.command` runs it

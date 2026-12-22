@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "progress": {
+    "real-time-systems": {
+      "checkpoint-foundations/explain": "2026-12-22T08:37:20.161Z",
+      "checkpoint-foundations/quiz": "2026-12-22T08:37:21.028Z",
+      "task-model/draw": "2026-12-22T08:37:16.411Z",
+      "task-model/read": "2026-12-22T08:37:16.078Z",
+      "utilization/read": "2026-12-22T08:37:18.145Z",
+      "utilization/solve": "2026-12-22T08:37:18.461Z",
+      "what-is-real-time/book": "2026-12-22T08:37:12.995Z",
+      "what-is-real-time/check": "2026-12-22T08:37:13.579Z"
+    }
+  }
+}

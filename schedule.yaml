@@ -2,11 +2,11 @@
 # Edit here or on the Plan page in the app.
 
 weekly:
-  mon: 60
-  tue: 60
-  wed: 60
-  thu: 60
-  fri: 60
-  sat: 120
+  mon: 180
+  tue: 180
+  wed: 180
+  thu: 180
+  fri: 180
+  sat: 180
   sun: 0
 overrides: {}

@@ -84,6 +84,10 @@ nodes:
     requires: [checkpoint-foundations]
     why: RM is the default policy in most real-time operating systems, and its utilization bound is the quickest way to prove a task set safe. The bound is sufficient but not necessary, which is why the next nodes exist.
     tasks:
+      - id: invent
+        text: "Before reading: two periodic tasks share one processor. Invent a fixed priority rule, then try to break it"
+        kind: exercise
+        minutes: 10
       - label: Learn the idea
         anyOf:
           - id: book
@@ -98,6 +102,15 @@ nodes:
         text: Compute the bound n(2^(1/n) - 1) for n = 1..5 and its limit
         kind: exercise
         minutes: 10
+      - id: explain
+        text: Explain why shortest period first is the best fixed order, and why it can still miss deadlines below 100% load
+        kind: explain
+        minutes: 20
+        points:
+          - A task's worst case is being released at the same moment as every higher-priority task, so checking that one moment is enough
+          - "Why it is optimal: if some fixed order works (with deadline = period), swapping two neighbours so the shorter period goes first still works"
+          - A long-period task gets preempted by a shorter-period one even when its own deadline is nearer, so it can miss while the processor still has idle time later
+          - Below the bound n(2^(1/n) - 1) every set is safe; above it the bound says nothing, and some sets (such as harmonic periods) still work up to 100%
 
   - id: deadline-monotonic
     title: Deadline monotonic scheduling
@@ -105,6 +118,10 @@ nodes:
     requires: [rate-monotonic]
     why: Real systems often need a result before the next period starts (deadline shorter than period); DM is the best fixed-priority order for that case, and RM is not.
     tasks:
+      - id: predict
+        text: "Before reading: a task with a long period must finish soon after release. Say what RM does to it and how you'd fix that"
+        kind: exercise
+        minutes: 10
       - id: read
         text: Read Buttazzo §4.5 "Deadline Monotonic"
         kind: read
@@ -113,6 +130,16 @@ nodes:
         text: Construct a 2-task set that RM misses but DM schedules
         kind: exercise
         minutes: 20
+      - id: explain
+        text: Explain why the deadline, not the period, should set the priority once deadlines are shorter than periods
+        kind: explain
+        minutes: 15
+        points:
+          - The period says how often a task comes back, the deadline says how urgent it is; RM only works because it assumes the two are equal
+          - RM puts a long-period, short-deadline task at the bottom, where shorter-period tasks can push it past its deadline
+          - "Why DM is optimal: if a working order has the longer deadline just above the shorter one, swapping them keeps both on time, because the later one still finishes within the shorter deadline"
+          - With deadline = period, DM and RM give the same order
+          - The C/T utilization bound no longer proves a set safe, because work is due before the period ends
 
   - id: response-time-analysis
     title: Response-time analysis
@@ -120,6 +147,10 @@ nodes:
     requires: [rate-monotonic]
     why: The utilization bound only answers "yes" or "don't know"; RTA gives each task's exact worst-case response time, which is what exams and real certification rely on.
     tasks:
+      - id: by-hand
+        text: "Before reading: release three tasks of your own together at t=0 and work out exactly when the lowest-priority one finishes"
+        kind: exercise
+        minutes: 10
       - id: read
         text: Read the response-time analysis part of Buttazzo §4.5
         kind: read
@@ -128,6 +159,16 @@ nodes:
         text: Run the RTA iteration by hand for a 3-task set until it converges
         kind: exercise
         minutes: 30
+      - id: explain
+        text: Explain why the response-time equation has R on both sides, and why iterating up from a small R finds the right answer
+        kind: explain
+        minutes: 20
+        points:
+          - Response time is the task's own work plus the time higher-priority tasks take from it, and how much they take depends on how long the task is still around, so R depends on itself
+          - "ceil(R/T) counts the releases of a higher-priority task in a window of length R that starts with everyone released together; each release costs its full C"
+          - Starting too low is safe because the right side never shrinks as R grows, so the steps climb towards the smallest solution and can't jump past it
+          - It stops when a step adds no new release, or fails as soon as R passes the deadline
+          - It is exact, unlike the utilization bound, because releasing everything together is the real worst case
       - id: code
         text: Implement RTA as a small script and check it against your hand result
         kind: build

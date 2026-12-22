@@ -18,6 +18,10 @@ section at the bottom is the owner's own feedback and overrides anything above i
 - **Checkable.** You must be able to tell, honestly, whether a task is done.
   "Understand X" is not a task. "Explain X out loud in 2 minutes without notes"
   or "Solve exercises 4.1–4.3" is.
+- **Problem first.** A concept node opens with a small problem that the idea solves,
+  tried before any reading. The reading then answers a question you already have.
+- **Explain it to a sceptic.** An idea counts as understood when you can build it up
+  from simpler things in your own words and defend it, not when you've read it.
 - **Learn, then do.** Concept nodes are followed by practice. Reading without
   exercises is the most common failure: every 2–3 concept nodes should feed an
   exercise node.
@@ -32,23 +36,44 @@ section at the bottom is the owner's own feedback and overrides anything above i
   an important concept". This and the tasks are all the node page shows, so a
   must-know pitfall goes here too.
 - **Type**:
-  - `concept`: take in one idea (read/watch + a short check).
+  - `concept`: take in one idea (try a problem, read/watch, explain it).
   - `exercise`: hands-on problems that use the preceding concepts.
   - `project`: a build or larger deliverable, may take several sessions.
   - `checkpoint`: a self-test across a whole module; usually the last node of a
     module and the prerequisite for the next module.
 - **Tasks**: 2–5 items is typical, never more than 7. Order them in the order you'd
-  do them: take in → check → apply.
+  do them: try → take in → explain → apply.
 - **Alternatives**: when the same material exists in two forms (lecture video vs.
   book chapter, paper vs. blog summary), put them in one `anyOf` with a label like
   "Learn the idea". Don't use `anyOf` for things that are both needed.
-- **Every concept node ends with a check**: a `quiz`, `reflect` or small
-  `exercise` task that proves the idea landed (e.g. "Without notes, write down the
-  three conditions for ... and check against §2.1").
+- **Every concept node starts with a problem**: an `exercise` task of about 10
+  minutes, starting with "Before reading:". It must be possible to attempt with only
+  the prerequisites, and hard to finish without the new idea ("Invent a priority rule
+  for these two tasks, then try to break it"). Failing at it is fine. Don't name the
+  answer in it.
+- **Every concept node with a "why" behind it has one `explain` task**: after the
+  reading and any warm-up exercise, before larger exercises or builds. See below.
+  Nodes that only teach vocabulary or notation get a short check instead: a `quiz`,
+  `reflect` or small `exercise` ("Without notes, write down the three conditions
+  for ... and check against §2.1").
+
+## Explain tasks
+
+The owner writes the explanation from a blank page in the app, and Claude, as a
+sceptic, questions its weakest step until it holds.
+
+- **Text**: ask why something is true or why it's built that way, never what it is.
+  "Explain why the response-time equation has R on both sides", not "Explain
+  response-time analysis". Allow 15–20 minutes.
+- **Points**: 3–5 `points` saying what a full explanation must contain. The sceptic
+  checks against them, and the owner sees them only once the task is done. Write
+  each as a reason ("X, because Y"), not a topic ("the critical instant"). Include
+  the assumption the idea rests on and the mistake people usually make.
+- Check that every point is correct: a wrong one makes the sceptic argue for it.
 
 ## Task rules
 
-- Starts with a verb: Read, Watch, Solve, Implement, Write, Explain, Draw, Compare.
+- Starts with a verb (or "Before reading:" and then a verb): Read, Watch, Solve, Implement, Write, Explain, Draw, Compare.
 - One line. Put the exact reference in the text; put the link in `url`.
 - Always give `kind` and an honest `minutes` estimate (reading technical text is
   ~10 pages/hour; videos at 1× length plus pauses). The daily plan is built from
@@ -94,5 +119,7 @@ new zip again.
 
 - 2026-12-21: The node page is a short "why" plus the tasks, nothing else. No
   separate notes, no prerequisite/unlock lists; the graph already shows those.
+- 2026-12-22: Understanding means it clicks: built bottom-up and explained intuitively.
+  Concept nodes open with a problem before the reading and have an `explain` task.
 - 2026-12-21: Modules group nodes by umbrella concept, like TU Delft's Skill
   Circuits, never by difficulty (no "Basics / Intermediate / Advanced").

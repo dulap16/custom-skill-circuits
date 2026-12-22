@@ -1,3 +1,5 @@
+import { canEdit } from './api';
+import { explainHref } from './explain';
 import { isGroup, itemDone, taskKey, type CourseNode, type Progress, type Task, type TaskItem } from './model';
 import { toggleTask } from './store';
 
@@ -8,6 +10,7 @@ export const KIND_ICON: Record<string, string> = {
   practice: '↻',
   build: '⚙',
   reflect: '💭',
+  explain: '🗣',
   quiz: '?',
 };
 
@@ -30,9 +33,16 @@ export function TaskRow({
 }) {
   const checked = Boolean(progress[taskKey(node.id, task.id)]);
   const m = minutes ?? task.minutes;
+  // An explain task is done on its own page, not by ticking it (a static build has no page).
+  const page = task.kind === 'explain' && canEdit && !disabled ? explainHref(courseId, node.id, task.id) : null;
+  const href = page ?? task.url;
+  const onChange = () => {
+    if (page && !checked) location.hash = page;
+    else toggleTask(courseId, node.id, task.id);
+  };
   return (
     <label className={`task ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}`}>
-      <input type="checkbox" checked={checked} disabled={disabled} onChange={() => toggleTask(courseId, node.id, task.id)} />
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={onChange} />
       <span className="check" aria-hidden="true">
         <svg viewBox="0 0 12 12">
           <path d="M2.5 6.4l2.3 2.3 4.7-5.2" />
@@ -43,8 +53,8 @@ export function TaskRow({
       </span>
       <span className="task-text">
         <span className="strike">
-          {task.url ? (
-            <a href={task.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
+          {href ? (
+            <a href={href} {...(page ? {} : { target: '_blank', rel: 'noreferrer' })} onClick={(e) => e.stopPropagation()}>
               {task.text}
             </a>
           ) : (

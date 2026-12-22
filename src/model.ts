@@ -2,7 +2,7 @@
 // Shared by the web app and by `npm run validate`, so the rules live in one place.
 import { Document, YAMLMap, YAMLSeq, parse as parseYaml } from 'yaml';
 
-export const TASK_KINDS = ['read', 'watch', 'exercise', 'practice', 'build', 'reflect', 'quiz'] as const;
+export const TASK_KINDS = ['read', 'watch', 'exercise', 'practice', 'build', 'reflect', 'explain', 'quiz'] as const;
 export type TaskKind = (typeof TASK_KINDS)[number];
 
 export const NODE_TYPES = ['concept', 'exercise', 'project', 'checkpoint'] as const;
@@ -14,6 +14,8 @@ export interface Task {
   kind?: TaskKind;
   minutes?: number;
   url?: string;
+  /** Explain tasks: what a full explanation covers. For the sceptic; shown once it's done. */
+  points?: string[];
 }
 
 /** Satisfied when ANY one of its options is checked. */
@@ -136,6 +138,11 @@ export function parseCourse(text: string, source = 'course'): { course: Course |
       else err(where, 'minutes must be a positive number');
     } else warn(where, `task "${task.id}" has no minutes estimate`);
     if (t.url !== undefined) task.url = str(t.url);
+    if (t.points !== undefined) {
+      if (Array.isArray(t.points) && t.points.length && t.points.every((p: unknown) => str(p))) task.points = t.points.map((p: string) => p.trim());
+      else err(where, 'points must be a list of texts');
+      if (task.kind !== 'explain') warn(where, `task "${task.id}" has points, which only explain tasks use`);
+    } else if (task.kind === 'explain') warn(where, `explain task "${task.id}" has no points, so the sceptic has nothing to check against`);
     if (task.text.length > 140) warn(where, `task "${task.id}" text is long (${task.text.length} chars); keep it to one direct line`);
     return task;
   };
@@ -300,7 +307,7 @@ const clean = <T extends object>(o: T): Partial<T> =>
 
 /** Serialize a course back to YAML in the canonical layout (used by edit mode). */
 export function courseToYaml(course: Course): string {
-  const task = (t: Task) => clean({ id: t.id, text: t.text, kind: t.kind, minutes: t.minutes, url: t.url });
+  const task = (t: Task) => clean({ id: t.id, text: t.text, kind: t.kind, minutes: t.minutes, url: t.url, points: t.points });
   const doc = new Document(
     clean({
       id: course.id,

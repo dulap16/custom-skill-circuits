@@ -1,9 +1,10 @@
 // Dev-server endpoints that let the app save courses/*.yaml and schedule.yaml
 // (/api/save: only those paths, and only content that validates) and read and
-// write progress.json (/api/progress).
+// write progress.json (/api/progress). Explain tasks have their own in explainApi.ts.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
+import { explainApi } from './explainApi.ts';
 import { parseCourse } from '../src/model.ts';
 import { parseSchedule } from '../src/schedule.ts';
 import { PROGRESS_FILE, parseProgressJson, progressProblems, progressToJson, type AllProgress } from '../src/storage.ts';
@@ -12,6 +13,7 @@ export function devApi(): Plugin {
   return {
     name: 'skill-circuits-dev-api',
     configureServer(server) {
+      explainApi(server);
       const progressPath = join(server.config.root, PROGRESS_FILE);
 
       server.middlewares.use('/api/progress', (req, res) => {

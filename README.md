@@ -18,6 +18,10 @@ Dock to keep it handy). `npm run dev` still works too.
   From the Claude app, see [below](#courses-from-the-claude-app).
 - How courses should read: `docs/STYLE_GUIDE.md` (add your feedback under "Lessons learned").
 - File format: `docs/COURSE_FORMAT.md`.
+- **Explain tasks**: some tasks ask you to explain why something is true. Ticking one opens a blank
+  page; write it from memory, click **Challenge me**, and Claude questions the weakest step until it
+  holds. It uses the Claude Code on this computer (you need to be logged in, and it counts towards
+  your usage). Explanations are saved in `explanations/`; commit them along with `progress.json`.
 - **Edit mode**: on a course page click Edit to change nodes, tasks and "do one of these" choices,
   drag between the dots to add a prerequisite, click an arrow and press Delete to remove one. Save
   writes the YAML file. Needs `npm run dev`.

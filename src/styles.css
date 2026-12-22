@@ -306,7 +306,8 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--b
 }
 .deadline-card.focused { border-color: rgba(106, 169, 255, 0.7); box-shadow: 0 0 0 3px rgba(106, 169, 255, 0.1); }
 .deadline-head { display: flex; justify-content: space-between; gap: 8px; }
-.deadline-state { font-size: 12px; margin: 6px 0 12px; }
+.deadline-state { font-size: 12px; line-height: 1.5; margin: 6px 0 12px; }
+.deadline-state .ds-line::first-letter { text-transform: uppercase; }
 .deadline-state.late, .deadline-row.late .dl-state { color: var(--orange); }
 .deadline-state.on-track, .deadline-state.done, .deadline-row.on-track .dl-state, .deadline-row.done .dl-state { color: var(--green); }
 .deadline-state.unplanned, .deadline-row.unplanned .dl-state { color: var(--muted); }

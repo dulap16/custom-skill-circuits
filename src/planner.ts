@@ -65,6 +65,10 @@ export interface DeadlineStatus {
   state: 'done' | 'on-track' | 'late' | 'unplanned';
   /** minutes per study day needed to make it, counting earlier deadlines' work too */
   neededPerDay: number;
+  /** minutes per study day that schedule.yaml gives until the deadline; 0 when no study day is left */
+  availablePerDay: number;
+  /** an earlier deadline of this course still has work, so `remaining` comes on top of that */
+  afterEarlier: boolean;
 }
 
 export interface Plan {
@@ -165,6 +169,8 @@ export function buildPlan(
       finish: null,
       state: remaining === 0 && c.nodes.filter((n) => scope.has(n.id)).every((n) => nodeComplete(n, p)) ? 'done' : 'unplanned',
       neededPerDay: 0,
+      availablePerDay: 0,
+      afterEarlier: false,
     });
   }
 
@@ -210,6 +216,7 @@ export function buildPlan(
 
   let cumulative = 0;
   for (const s of statuses) {
+    s.afterEarlier = statuses.slice(0, statuses.indexOf(s)).some((e) => e.courseId === s.courseId && e.remaining > 0);
     cumulative += s.remaining;
     if (s.state === 'done') continue;
     const c = courses.find((x) => x.id === s.courseId)!;
@@ -226,7 +233,13 @@ export function buildPlan(
     s.finish = unplanned ? null : finish;
     s.state = unplanned ? 'unplanned' : finish! <= s.deadline.date ? 'on-track' : 'late';
     let studyDays = 0;
-    for (let d = start; d <= s.deadline.date; d = addDays(d, 1)) if (budgetOn(availability, d) > 0) studyDays++;
+    let available = 0;
+    for (let d = start; d <= s.deadline.date; d = addDays(d, 1)) {
+      const budget = budgetOn(availability, d);
+      if (budget > 0) studyDays++;
+      available += budget;
+    }
+    s.availablePerDay = studyDays ? Math.round(available / studyDays) : 0;
     s.neededPerDay = studyDays ? Math.ceil(cumulative / studyDays) : cumulative;
   }
 

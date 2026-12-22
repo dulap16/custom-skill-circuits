@@ -53,9 +53,11 @@ section at the bottom is the owner's own feedback and overrides anything above i
   answer in it.
 - **Only the important theoretical concepts get an `explain` task**: the few results
   the rest of the course rests on, where there is a real argument to rebuild (why a
-  test is exact, why an algorithm is optimal). Usually a third to half of the concept
-  nodes, never all of them. It comes after the reading and any warm-up exercise,
-  before larger exercises or builds. See below.
+  test is exact, why an algorithm is optimal). Usually 4–6 in a whole course, never
+  more than half of the concept nodes. It comes after the reading and any warm-up exercise,
+  before larger exercises or builds. When a node already has a check that asks for the
+  explanation, turn that check into the explain task (same id) instead of adding one.
+  See below.
 - **Every other concept node ends with a short check**: a `quiz`, `reflect` or small
   `exercise` ("Without notes, write down the three conditions for ... and check
   against §2.1"). That covers vocabulary, notation, comparisons, and variations on an

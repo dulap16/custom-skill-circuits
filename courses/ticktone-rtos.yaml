@@ -51,6 +51,10 @@ nodes:
     module: foundations
     why: "P4 · D4 — Everything later is you telling this CPU what to do, so learn just enough of its layout to read kernel code. Under the hood: R0–R15, Thread/Handler mode, MSP vs PSP, and which registers a function must preserve."
     tasks:
+      - id: before
+        text: "Before reading: a function is halfway through a sum when it calls another one. Where can its half-finished values go so they survive?"
+        kind: exercise
+        minutes: 5
       - id: samek
         text: "Watch how C functions use registers and the stack (Samek #8 call stack, #9 AAPCS)"
         kind: watch
@@ -75,6 +79,10 @@ nodes:
     module: foundations
     why: "P4 · D2 — You'll see every step from your C file to the bytes on the chip, so nothing in the build is magic. Under the hood: arm-none-eabi-gcc, a Makefile, OpenOCD and GDB."
     tasks:
+      - id: before
+        text: "Before reading: list every step you think happens between main.c and the chip running it, and mark the ones you can't explain"
+        kind: exercise
+        minutes: 5
       - id: install
         text: Install the compiler, OpenOCD and GDB, and flash any example to prove it works (arm-none-eabi-gcc, gdb-multiarch)
         kind: practice
@@ -203,6 +211,10 @@ nodes:
     requires: [reset-to-main]
     why: "P4 · D4 — The whole kernel runs on interrupts: the timer, the task switch and the audio. You need to know exactly what the CPU saves when one arrives. Under the hood: 8-word stack frame, EXC_RETURN, NVIC priorities, tail-chaining."
     tasks:
+      - id: before
+        text: "Before reading: an interrupt can strike between any two instructions. List everything that must be put back so the code never notices"
+        kind: exercise
+        minutes: 5
       - id: slides
         text: "Read the lecture's view of interrupts (L3 slides 81–85: polling vs interrupts, ISR rules)"
         kind: read
@@ -219,9 +231,15 @@ nodes:
             kind: read
             minutes: 60
       - id: frame
-        text: Without notes, draw what the CPU pushes on interrupt entry and how it knows which stack to return to
-        kind: reflect
-        minutes: 15
+        text: Explain why an ordinary C function can serve as an interrupt handler, and how the CPU knows where to return
+        kind: explain
+        minutes: 20
+        points:
+          - A C function may overwrite R0-R3, R12, LR and the flags without restoring them, and the interrupted code never made a call, so it can't have saved them; that is why the CPU pushes them itself
+          - "With the return address (PC) and xPSR that makes 8 words: R0-R3, R12, LR, PC, xPSR (26 if the interrupted code was using the FPU)"
+          - R4-R11 aren't pushed, because a C function that uses them already restores them before it returns
+          - On entry LR gets a special EXC_RETURN value instead of an address, so the function's normal return tells the CPU to pop the saved words
+          - EXC_RETURN also says which stack (MSP or PSP), mode and frame size to go back to; it has to, because the handler itself always runs on MSP
 
   - id: systick-timebase
     title: Give the board a heartbeat
@@ -249,6 +267,10 @@ nodes:
     requires: [systick-timebase]
     why: "P4 · D4 — Tasks and interrupts will share kernel data, and an interrupt in the wrong spot silently corrupts it. Under the hood: read-modify-write races, PRIMASK, BASEPRI, LDREX/STREX."
     tasks:
+      - id: before
+        text: "Before reading: main and an interrupt both run count++ on one variable. Find an order of steps where one increment disappears"
+        kind: exercise
+        minutes: 5
       - id: samek
         text: "Watch Samek #20 'Race Conditions'"
         kind: watch
@@ -263,9 +285,15 @@ nodes:
         kind: build
         minutes: 50
       - id: check
-        text: Explain why switching off all interrupts makes the system react slower, and why RTOSes prefer BASEPRI
-        kind: reflect
-        minutes: 10
+        text: Explain why a counter shared by main and an interrupt loses counts, and why RTOSes mask only some interrupts to fix it
+        kind: explain
+        minutes: 15
+        points:
+          - count++ is a load, an add and a store; if the interrupt updates the counter between main's load and store, main then writes back a value based on the old one, so that update is lost
+          - Only main's side needs protecting here, because main can't run in the middle of the handler
+          - Turning off all interrupts makes the three steps safe, but every interrupt that arrives has to wait, so the longest critical section adds to the worst-case reaction time of all of them
+          - BASEPRI holds back only interrupts up to a chosen urgency, so more urgent ones still run at once; the price is that those must never touch kernel data
+          - volatile doesn't fix it, because it forces real loads and stores but still leaves a gap between them
 
   - id: checkpoint-bare-metal
     title: "Checkpoint: the board is alive"
@@ -292,6 +320,10 @@ nodes:
     module: kernel
     why: "P3 · D3 — A simple loop can't promise the audio a deadline while other work runs. This is the case for the whole project. Under the hood: run-to-completion vs round robin vs time slice vs priority scheduling, task states."
     tasks:
+      - id: before
+        text: "Before reading: one loop must refill audio every 2.7 ms and also redraw a display in 10 ms. Sketch what goes wrong and two ways out"
+        kind: exercise
+        minutes: 5
       - id: slides
         text: Read the ladder of scheduler designs (L5 slides 12–18)
         kind: read
@@ -312,6 +344,10 @@ nodes:
     requires: [checkpoint-bare-metal, scheduler-designs]
     why: "P4 · D4 — Switching tasks means freezing one and resuming another exactly where it stopped. Get it right on paper and the code is short. Under the hood: PendSV at lowest priority, PSP for tasks, R4–R11 saved by hand."
     tasks:
+      - id: before
+        text: "Before reading: you must freeze one task and resume it later as if nothing happened. List what to save and decide where to put it"
+        kind: exercise
+        minutes: 5
       - id: samek
         text: "Watch a context switch done by hand in the debugger (Samek #22 'RTOS Part-1')"
         kind: watch
@@ -329,9 +365,15 @@ nodes:
             kind: read
             minutes: 75
       - id: check
-        text: Without notes, explain what the CPU saves for you, what you save yourself, and why the switch runs last
-        kind: reflect
-        minutes: 15
+        text: Explain why you save only R4-R11 yourself, why swapping one stack pointer switches tasks, and why the switch runs last
+        kind: explain
+        minutes: 20
+        points:
+          - A task is its registers plus its stack; if both are put back unchanged, it can't tell that it was stopped
+          - Entering the handler already pushed R0-R3, R12, LR, PC and xPSR onto the task's own stack, so only R4-R11 are left (plus S16-S31 for a task that uses floats)
+          - An ordinary handler may leave R4-R11 to the compiler because it returns to the same code; the switch returns into a different task, so it has to store them itself
+          - Exception return pops the saved words from wherever PSP points, so pointing PSP at another task's stack makes the CPU resume that task; the old stack pointer is kept in the task's control block
+          - The kernel gives PendSV the lowest priority so that it runs only once no other handler is active; switching in the middle of an interrupt would hold up that handler, and returning to a task while it is still active causes a fault
 
   - id: task-stack-frames
     title: Start your first task
@@ -519,6 +561,10 @@ nodes:
     requires: [semaphores-blocking]
     why: "P3 · D4 — A correct priority design can still miss deadlines if a low task holds a lock. This nearly sank Mars Pathfinder, and interviewers ask about it. Under the hood: bounded vs unbounded inversion, the inheritance protocol."
     tasks:
+      - id: before
+        text: "Before reading: a low task holds a lock the audio task needs. Find how a third task that never uses the lock can still make it late"
+        kind: exercise
+        minutes: 5
       - id: slides
         text: Read the lecture's inversion examples (L5 slides 19–21)
         kind: read
@@ -604,6 +650,10 @@ nodes:
     module: synth
     why: "P3 · D3 — Sample rate and buffer size decide the audio deadline, and aliasing explains harsh-sounding waves. Under the hood: sampling theorem, aliasing, quantization noise."
     tasks:
+      - id: before
+        text: "Before reading: draw a fast sine, mark dots slightly less than one cycle apart, and join only the dots. What tone do you see?"
+        kind: exercise
+        minutes: 5
       - id: dspguide
         text: Read Smith, The Scientist and Engineer's Guide to DSP, Ch. 3 'ADC and DAC'
         kind: read
@@ -617,6 +667,15 @@ nodes:
         text: Work out where a 30 kHz tone ends up when sampled at 48 kHz, and how clean 16-bit audio can be (SNR)
         kind: exercise
         minutes: 15
+      - id: explain
+        text: Explain why a tone above half the sample rate comes back as a lower one, and why no filter can remove it afterwards
+        kind: explain
+        minutes: 15
+        points:
+          - Samples keep only the values at fixed instants, so two waves that agree at those instants give exactly the same numbers
+          - A tone at f and one at fs - f do agree there (apart from phase), because between two samples they turn by amounts that add up to exactly one full turn; so 30 kHz at 48 kHz looks like 18 kHz
+          - More than two samples per cycle are needed to tell a tone from its lower twin, which is where the limit of half the sample rate comes from
+          - Once sampled, the false tone is the same numbers as a real one, so nothing can separate them; it has to be removed before sampling, or never generated, like a saw's harmonics above 24 kHz
 
   - id: oscillators-laptop
     title: Make tones on your laptop first
@@ -644,6 +703,10 @@ nodes:
     requires: [clocks-pll]
     why: "P4 · D3 — The sound leaves the chip as a stream of bits to the DAC board. Get the timing wrong and you hear nothing or the wrong pitch. Under the hood: I²S frame format, PLLI2S, I2SDIV/ODD, PCM5102A pins."
     tasks:
+      - id: before
+        text: "Before reading: invent a way to send left and right 16-bit samples over wires so the DAC never mixes up bits or channels"
+        kind: exercise
+        minutes: 5
       - id: datasheet
         text: "Read how the DAC board expects its data (TI PCM5102A datasheet: I²S format, SCK, FMT and XSMT pins)"
         kind: read
@@ -663,6 +726,10 @@ nodes:
     requires: [exception-model]
     why: "P4 · D3 — DMA plays one half of a buffer while your code fills the other; that handover is where the hard deadline comes from. Under the hood: circular DMA, half/full-transfer interrupts, ping-pong buffers."
     tasks:
+      - id: before
+        text: "Before reading: the CPU must feed the DAC 48,000 samples a second and still do other work. Invent a way that interrupts it rarely"
+        kind: exercise
+        minutes: 5
       - id: rm
         text: "Read how DMA copies data on its own and signals halfway (RM0390 DMA: circular mode, HT/TC flags)"
         kind: read
@@ -900,6 +967,10 @@ nodes:
     requires: [race-conditions]
     why: "P2 · D4 · Touched lightly (one ISB when starting the first task) — CPUs and compilers may reorder memory accesses; barriers are the basis of lock-free code. Under the hood: DMB, DSB, ISB."
     tasks:
+      - id: before
+        text: "Before reading: one side writes data, then sets a ready flag; the other waits for the flag. How could it still read old data?"
+        kind: exercise
+        minutes: 5
       - id: an321
         text: Read Arm app note AN321 'Cortex-M Programming Guide to Memory Barrier Instructions'
         kind: read
@@ -935,6 +1006,10 @@ nodes:
     requires: [cortex-m-programmers-model]
     why: "P1 · D4 · Touched lightly (flash cache on/off) — Caches make the average fast and the worst case hard to predict; central to performance work and Lecture 4. Under the hood: mapping, associativity, replacement, WCET."
     tasks:
+      - id: before
+        text: "Before reading: you can keep only 4 of 100 memory words close by. Invent a rule for which to keep, then a loop that defeats it"
+        kind: exercise
+        minutes: 5
       - id: slides
         text: Read L4 slides 8–62 (why caches, how they're organised, effect on WCET)
         kind: read
@@ -950,6 +1025,10 @@ nodes:
     requires: [caches-wcet]
     why: "P1 · D4 · Off-project (single core here) — Whether two cores see the same memory decides performance in every low-latency system. Under the hood: SWMR invariant, MESI, false sharing."
     tasks:
+      - id: before
+        text: "Before reading: two cores each keep a private copy of x, and one writes x. Invent a rule that stops the other from using its old copy"
+        kind: exercise
+        minutes: 5
       - id: slides
         text: Read the L4 slides on cache coherence (around slide 77)
         kind: read
@@ -962,6 +1041,16 @@ nodes:
         text: On your laptop, time two threads bumping neighbouring vs 64-byte-apart counters and explain the gap
         kind: exercise
         minutes: 60
+      - id: explain
+        text: Explain why two threads that write different variables can slow each other down, and what the hardware is protecting
+        kind: explain
+        minutes: 15
+        points:
+          - Caches hold whole lines (often 64 bytes), so the hardware tracks ownership per line and not per variable
+          - To keep one agreed value, a line may have one writer or many readers, so a core must invalidate the other copies before it writes
+          - Neighbouring counters sit in one line, so each write takes the line away from the other core, and it has to be fetched back every time, although no data is really shared
+          - Putting the counters on separate lines removes the traffic without changing the program's logic
+          - Coherence only makes cores agree on each single location; it doesn't order accesses to different locations, so barriers are still needed
 
   - id: pipelines-branch-prediction
     title: Inside the CPU pipeline
@@ -969,6 +1058,10 @@ nodes:
     requires: [cortex-m-programmers-model]
     why: "P1 · D4 · Off-project — How CPUs overlap instructions and guess branches: it explains both speed and why timing is hard to predict. Under the hood: hazards, forwarding, stalls, speculation."
     tasks:
+      - id: before
+        text: "Before reading: an instruction takes 5 steps. Overlap them so one finishes every cycle, then find code that breaks your scheme"
+        kind: exercise
+        minutes: 5
       - id: slides
         text: Read L3 slides 70–80 (pipeline, hazards, speculative execution)
         kind: read
@@ -1053,6 +1146,10 @@ nodes:
     requires: [priority-inversion]
     why: "P1 · D3 · Off-project — Inheritance still allows chains of blocking and even deadlock; ceiling protocols fix both. Likely exam material. Under the hood: Priority Ceiling Protocol, Stack Resource Policy."
     tasks:
+      - id: before
+        text: "Before reading: tasks A and B need locks 1 and 2 but take them in opposite order. Show how they get stuck, then invent a rule against it"
+        kind: exercise
+        minutes: 5
       - label: Learn the protocols
         anyOf:
           - id: buttazzo
@@ -1074,6 +1171,10 @@ nodes:
     requires: [checkpoint-kernel-api]
     why: "P1 · D4 · Off-project — Comparing your switch with Linux's connects TickTone to the OS knowledge interviewers expect. Under the hood: PREEMPT_RT, virtual memory, kernel stacks, syscalls."
     tasks:
+      - id: before
+        text: "Before reading: list what your task switch would have to add if tasks were untrusted programs, each with its own memory"
+        kind: exercise
+        minutes: 5
       - id: slides
         text: Read the real-time Linux links on L3 slide 11
         kind: read

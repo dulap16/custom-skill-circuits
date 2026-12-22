@@ -57,9 +57,11 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export async function loadProgress() {
   if (!canEdit) return;
   try {
-    let all = (await fetchProgressFile()) ?? {};
-    // First run with the file: fold in what this browser had checked before.
-    if (!localMerged()) {
+    const file = await fetchProgressFile();
+    let all = file ?? {};
+    // First run with the file, or the file is gone (say, after switching git branches):
+    // fold in what this browser has checked rather than clearing it.
+    if (!file || !localMerged()) {
       const added: AllProgress = {};
       for (const [id, p] of Object.entries(loadLocal())) {
         const merged = { ...p, ...all[id] };

@@ -1,4 +1,4 @@
-import { minutesRemaining, type Course, type CourseNode, type NodeStatus, type Progress } from './model';
+import { minutesRemaining, requiredItems, type Course, type CourseNode, type NodeStatus, type Progress, type TaskItem } from './model';
 import { fmtDay } from './schedule';
 import { TaskItemView } from './Tasks';
 
@@ -17,6 +17,14 @@ export function NodePanel({
 }) {
   const locked = status === 'locked';
   const left = minutesRemaining(node, progress);
+  const extras = node.tasks.filter((item) => item.optional);
+  const list = (items: TaskItem[]) => (
+    <div className={`tasks ${locked ? 'locked' : ''}`}>
+      {items.map((item, i) => (
+        <TaskItemView key={i} courseId={course.id} node={node} item={item} progress={progress} disabled={locked} />
+      ))}
+    </div>
+  );
   const moduleTitle = course.modules.find((m) => m.id === node.module)?.title;
   return (
     <aside className="panel">
@@ -30,6 +38,7 @@ export function NodePanel({
       <h2>{node.title}</h2>
       <div className="pill-row">
         <span className={`status-pill ${status}`}>{status.replace('-', ' ')}</span>
+        {node.optional && <span className="optional-pill">optional</span>}
         {planned && status !== 'completed' && (
           <span className="plan-pill">
             planned {fmtDay(planned.first)}
@@ -42,11 +51,15 @@ export function NodePanel({
       <h3>
         Tasks {status !== 'completed' && left > 0 && <span className="muted small">· ~{left} min left</span>}
       </h3>
-      <div className={`tasks ${locked ? 'locked' : ''}`}>
-        {node.tasks.map((item, i) => (
-          <TaskItemView key={i} courseId={course.id} node={node} item={item} progress={progress} disabled={locked} />
-        ))}
-      </div>
+      {list(requiredItems(node))}
+      {extras.length > 0 && (
+        <>
+          <h3>
+            Going further <span className="muted small">· optional</span>
+          </h3>
+          {list(extras)}
+        </>
+      )}
     </aside>
   );
 }

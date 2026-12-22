@@ -5,19 +5,28 @@ import { deadlineScope, type DeadlineStatus } from './planner';
 import { addDays, fmtDay, fmtMinutes, fromDate, today } from './schedule';
 import { putCourse } from './store';
 
+/** One line on how a deadline is going. `late` is a forecast, so it must not read as overdue. */
 export function statusText(s: DeadlineStatus): string {
   switch (s.state) {
     case 'done':
       return 'done';
     case 'on-track':
-      return s.finish ? `on track · done by ${fmtDay(s.finish)}` : 'on track';
+      return s.finish ? `on track to finish ${fmtDay(s.finish)}` : 'on track';
     case 'late': {
       const days = Math.round((fromDate(s.finish!).getTime() - fromDate(s.deadline.date).getTime()) / 86400000);
-      return `late by ${days} day${days === 1 ? '' : 's'} · needs ~${fmtMinutes(s.neededPerDay)} per study day`;
+      const overdue = s.deadline.date < today() ? 'overdue · ' : '';
+      return `${overdue}at your current hours you'd finish ${fmtDay(s.finish!)}, ${days} day${days === 1 ? '' : 's'} too late`;
     }
     case 'unplanned':
       return 'no study time planned (check the Plan page)';
   }
+}
+
+/** What it would take to make a deadline that the plan misses. */
+function catchUpText(s: DeadlineStatus): string | null {
+  if (s.state !== 'late' || s.deadline.date < today()) return null;
+  if (!s.availablePerDay) return 'There are no study days left before it.';
+  return `To make it: ~${fmtMinutes(s.neededPerDay)} per study day. You've set ~${fmtMinutes(s.availablePerDay)}.`;
 }
 
 async function saveDeadlines(course: Course, deadlines: Deadline[]) {
@@ -74,7 +83,8 @@ export function DeadlinePanel({
       </a>
       <h2>Deadlines</h2>
       <p className="muted small">
-        Pick nodes and a date. The plan spreads the work left over your study days (set on the <a href="#/plan">Plan</a> page).
+        Pick nodes and a date. The plan spreads the work over your study days. Won't fit? Set more hours on
+        the <a href="#/plan">Plan</a> page, or move the date.
       </p>
       {sorted.length === 0 && <p className="muted">No deadlines yet.</p>}
       <div className="deadline-list">
@@ -88,8 +98,13 @@ export function DeadlinePanel({
               </div>
               {s && (
                 <div className={`deadline-state ${s.state}`}>
-                  {statusText(s)}
-                  {s.state !== 'done' && s.remaining > 0 && <span className="muted"> · {fmtMinutes(s.remaining)} left</span>}
+                  <div className="ds-line">{statusText(s)}</div>
+                  {catchUpText(s) && <div className="muted">{catchUpText(s)}</div>}
+                  {s.state !== 'done' && s.remaining > 0 && (
+                    <div className="muted">
+                      {fmtMinutes(s.remaining)} of work left{s.afterEarlier && ', on top of the earlier deadlines'}
+                    </div>
+                  )}
                 </div>
               )}
               <div className="deadline-actions">

@@ -2,7 +2,8 @@
 
 A personal web app in the style of TU Delft's Skill Circuits: each course is a
 graph of nodes, each node a checklist of tasks (some with "do one of these"
-alternatives). A node unlocks when all the nodes it requires are complete.
+alternatives). A node unlocks when all the nodes it requires are complete. Nodes and
+tasks can be optional extras, which never lock or count.
 
 ## Layout
 

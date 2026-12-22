@@ -17,6 +17,10 @@ nodes:
     module: foundations
     why: Everything in this course rests on the difference between meeting deadlines and being fast; this gives you hard, firm and soft real-time as the vocabulary for the rest.
     tasks:
+      - id: late
+        text: "Before reading: an airbag and a video call both get a result 50 ms late. Write down what goes wrong in each and why it differs"
+        kind: exercise
+        minutes: 5
       - label: Learn the idea
         anyOf:
           - id: book
@@ -38,6 +42,10 @@ nodes:
     requires: [what-is-real-time]
     why: Every later node uses this notation (C, T, D, r, U), so getting it automatic now makes every scheduling test readable instead of a wall of symbols.
     tasks:
+      - id: describe
+        text: "Before reading: describe a sensor task that keeps coming back, using as few numbers as possible, so that a stranger could schedule it"
+        kind: exercise
+        minutes: 5
       - id: read
         text: Read Buttazzo Chapter 2, the sections on timing constraints and task states
         kind: read
@@ -53,6 +61,10 @@ nodes:
     requires: [task-model]
     why: "Utilization is the first and cheapest check on any task set: above 1 nothing can schedule it, and both the RM and EDF tests are stated in terms of it."
     tasks:
+      - id: how-busy
+        text: "Before reading: one task needs 1 ms every 4 ms, another 2 ms every 6 ms. How busy is the processor, and how much more could it take?"
+        kind: exercise
+        minutes: 5
       - id: read
         text: Read the definition of processor utilization factor in Buttazzo Chapter 4 (introduction)
         kind: read
@@ -82,7 +94,7 @@ nodes:
     title: Rate monotonic scheduling
     module: fixed-priority
     requires: [checkpoint-foundations]
-    why: RM is the default policy in most real-time operating systems, and its utilization bound is the quickest way to prove a task set safe. The bound is sufficient but not necessary, which is why the next nodes exist.
+    why: Most real-time operating systems offer fixed priorities, and RM is the classic rule for assigning them; its utilization bound is the quickest way to prove a task set safe. The bound is sufficient but not necessary, which is why the next nodes exist.
     tasks:
       - id: invent
         text: "Before reading: two periodic tasks share one processor. Invent a fixed priority rule, then try to break it"
@@ -121,7 +133,7 @@ nodes:
       - id: predict
         text: "Before reading: a task with a long period must finish soon after release. Say what RM does to it and how you'd fix that"
         kind: exercise
-        minutes: 10
+        minutes: 5
       - id: read
         text: Read Buttazzo §4.5 "Deadline Monotonic"
         kind: read
@@ -130,16 +142,6 @@ nodes:
         text: Construct a 2-task set that RM misses but DM schedules
         kind: exercise
         minutes: 20
-      - id: explain
-        text: Explain why the deadline, not the period, should set the priority once deadlines are shorter than periods
-        kind: explain
-        minutes: 15
-        points:
-          - The period says how often a task comes back, the deadline says how urgent it is; RM only works because it assumes the two are equal
-          - RM puts a long-period, short-deadline task at the bottom, where shorter-period tasks can push it past its deadline
-          - "Why DM is optimal: if a working order has the longer deadline just above the shorter one, swapping them keeps both on time, because the later one still finishes within the shorter deadline"
-          - With deadline = period, DM and RM give the same order
-          - The C/T utilization bound no longer proves a set safe, because work is due before the period ends
 
   - id: response-time-analysis
     title: Response-time analysis
@@ -196,25 +198,53 @@ nodes:
     requires: [checkpoint-foundations]
     why: EDF can load the processor up to 100% where RM can't, so it's the benchmark every other scheduler gets compared against.
     tasks:
+      - id: save-it
+        text: "Before reading: RM misses a deadline with (C=2,T=5) and (C=4,T=7). Invent a rule that may change priorities over time and saves it"
+        kind: exercise
+        minutes: 10
       - id: read
         text: Read Buttazzo §4.4 "Earliest Deadline First"
         kind: read
         minutes: 40
       - id: timeline
-        text: Draw the RM and the EDF schedule of the same set with U = 0.95 and mark where RM misses
+        text: Draw the RM and the EDF schedule of (C=4,T=8) and (C=9,T=20), which has U = 0.95, and mark where RM misses
         kind: exercise
         minutes: 30
+      - id: explain
+        text: Explain why earliest deadline first can load the processor up to 100%, when no fixed order can promise that
+        kind: explain
+        minutes: 20
+        points:
+          - Under EDF a task's priority changes from job to job with its deadline, while a fixed order sometimes has to run a less urgent job first, just because its task ranks higher
+          - "Why it is optimal: in any schedule that meets all deadlines, swap a piece of a later-deadline job with a later piece of a ready earlier-deadline job; the later-deadline job still runs before the earlier deadline, so both stay on time, and repeating this gives EDF"
+          - "Why up to 100%: if EDF missed a deadline, look back to the last moment the processor was idle or ran work with a later deadline; since then it was busy only with jobs released and due in that interval, and they ask for at most U times its length, so a miss needs U above 1"
+          - It rests on one processor, preemption, independent tasks and deadline = period; with shorter deadlines, U at most 1 is no longer enough
+          - "The promise ends at 100%: in overload, EDF gives no control over which tasks are late"
 
   - id: processor-demand
     title: Processor demand criterion
     module: dynamic-priority
     requires: [edf]
-    why: The U ≤ 1 test for EDF only holds when deadlines equal periods; the demand criterion is the exact test for the general case you'll meet in practice and exams.
+    why: The U ≤ 1 test for EDF is not enough once a deadline is shorter than its period; the demand criterion is the exact test for the general case you'll meet in practice and exams.
     tasks:
+      - id: unsavable
+        text: "Before reading: find two tasks with U below 1 and deadlines shorter than their periods that no schedule can save, and say why"
+        kind: exercise
+        minutes: 10
       - id: read
         text: Read Buttazzo §4.6 on EDF with constrained deadlines (processor demand)
         kind: read
         minutes: 50
+      - id: explain
+        text: Explain why comparing demand with interval length is an exact test, and why checking only at deadlines is enough
+        kind: explain
+        minutes: 20
+        points:
+          - The demand of an interval counts only jobs that are both released and due inside it, because only those must be finished there; if it exceeds the length, no scheduler can succeed
+          - "The other direction: if EDF misses a deadline, the interval from the last moment it was idle or ran later-deadline work up to the miss has more demand than its length, so every miss shows up as an overfull interval"
+          - Intervals that start with all tasks released together are enough, because that start packs the most demand into a window of any given length
+          - Demand jumps only at absolute deadlines and stays flat in between, while the interval keeps growing, so if it fits at every deadline it fits everywhere
+          - U alone can't see this, because it averages over the long run while short deadlines crowd work into a short interval
       - id: solve
         text: Apply the demand bound function to a 3-task set with D < T at every absolute deadline up to L
         kind: exercise
@@ -226,6 +256,10 @@ nodes:
     requires: [exercises-fixed-priority, processor-demand]
     why: 'Picking a scheduler is a real design decision; this gives you the arguments beyond "EDF has a higher bound": overhead, overload behaviour and implementation cost.'
     tasks:
+      - id: choose
+        text: "Before reading: pick RM or EDF for a car's brake controller, then write the three strongest arguments against your own choice"
+        kind: exercise
+        minutes: 5
       - id: read
         text: 'Read Buttazzo, "Rate Monotonic vs. EDF: Judgment Day" (Real-Time Systems journal, 2005)'
         kind: read
@@ -241,6 +275,10 @@ nodes:
     requires: [rate-monotonic]
     why: A shared lock can make a high-priority task wait on a low-priority one for unbounded time; this exact bug kept resetting the Mars Pathfinder lander in 1997.
     tasks:
+      - id: bystander
+        text: "Before reading: low-priority L holds a lock that high-priority H needs. Find how a task that never touches the lock can still delay H"
+        kind: exercise
+        minutes: 10
       - label: Learn the idea
         anyOf:
           - id: book
@@ -262,6 +300,10 @@ nodes:
     requires: [priority-inversion, response-time-analysis]
     why: Once tasks share data, the analysis is only valid with a blocking term; these protocols are how real systems bound it, and how you add it to RTA.
     tasks:
+      - id: new-rule
+        text: "Before reading: change the lock rules so a medium task can't delay H while L holds the lock, then find a case your rule handles badly"
+        kind: exercise
+        minutes: 10
       - id: pip
         text: Read Buttazzo Chapter 7 on the Priority Inheritance Protocol
         kind: read
@@ -270,6 +312,16 @@ nodes:
         text: Read Buttazzo Chapter 7 on the Priority Ceiling Protocol and the Stack Resource Policy
         kind: read
         minutes: 60
+      - id: explain
+        text: Explain why priority inheritance still allows deadlock and chains of blocking, and why the priority ceiling stops both
+        kind: explain
+        minutes: 20
+        points:
+          - With inheritance the lock holder runs at the priority of the highest task it blocks, so medium tasks can't preempt it and the wait is only for critical sections
+          - "Chains remain because inheritance acts only after someone is blocked: H may need several locks, each already held by a different lower-priority task, and wait for each in turn"
+          - "Deadlock remains because inheritance changes priorities, not which locks may be taken: two tasks can each hold one lock and want the other's"
+          - A lock's ceiling is the highest priority of any task that uses it, and a task may take a lock only if its priority is above the ceilings of all locks other tasks hold, so it is stopped before a chain or a cycle can form
+          - So under the ceiling protocol a task is blocked at most once, by one critical section of a lower-priority task, which is why the blocking term is a maximum and not a sum
       - id: blocking
         text: Compute the blocking term B for each task of a 3-task, 2-resource example under PCP
         kind: exercise

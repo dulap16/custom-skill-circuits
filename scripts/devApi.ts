@@ -1,7 +1,7 @@
 // Dev-server endpoints that let the app save courses/*.yaml and schedule.yaml
 // (/api/save: only those paths, and only content that validates) and read and
 // write progress.json (/api/progress).
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
 import { parseCourse } from '../src/model.ts';
@@ -48,6 +48,36 @@ export function devApi(): Plugin {
             writeFileSync(progressPath + '.tmp', progressToJson(all));
             renameSync(progressPath + '.tmp', progressPath);
             reply(200, { ok: true });
+          } catch (e) {
+            reply(500, { error: (e as Error).message });
+          }
+        });
+      });
+
+      // Deleting a course moves its file to deleted-courses/ (not loaded by the app),
+      // so a mistake can be undone by moving it back.
+      server.middlewares.use('/api/delete', (req, res) => {
+        const reply = (status: number, body: object) => {
+          res.statusCode = status;
+          res.setHeader('content-type', 'application/json');
+          res.end(JSON.stringify(body));
+        };
+        if (req.method !== 'POST') return reply(405, { error: 'POST only' });
+        let data = '';
+        req.on('data', (c) => (data += c));
+        req.on('end', () => {
+          try {
+            const { path } = JSON.parse(data) as { path: string };
+            const m = /^courses\/([^/\\.][^/\\]*\.ya?ml)$/.exec(path ?? '');
+            if (!m) return reply(400, { error: `refusing to delete ${path}` });
+            const full = join(server.config.root, path);
+            if (!existsSync(full)) return reply(404, { error: `${path} doesn't exist` });
+            const trash = join(server.config.root, 'deleted-courses');
+            mkdirSync(trash, { recursive: true });
+            const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+            const moved = `deleted-courses/${m[1].replace(/\.ya?ml$/, '')}-${stamp}.yaml`;
+            renameSync(full, join(server.config.root, moved));
+            reply(200, { ok: true, movedTo: moved });
           } catch (e) {
             reply(500, { error: (e as Error).message });
           }

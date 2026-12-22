@@ -5,7 +5,7 @@ import { computeStatuses, courseToYaml, makeId, type Course } from './model';
 import { ImportDialog } from './ImportCourse';
 import { DayAgenda, usePlan } from './PlanPage';
 import { fmtMinutes } from './schedule';
-import { importProgress, putCourse, useStore } from './store';
+import { deleteCourse, importProgress, putCourse, useStore } from './store';
 import { exportAll, parseProgressJson } from './storage';
 
 async function createCourse(existing: Set<string>) {
@@ -132,6 +132,11 @@ export function CourseList() {
               <div key={file} className="course-card broken stagger" style={stagger}>
                 <h2>{file}</h2>
                 <p>This course has errors and can't be shown. Run <code>npm run validate</code>.</p>
+                {canEdit && (
+                  <button className="link" onClick={() => void deleteCourse(file, file)}>
+                    Delete this file
+                  </button>
+                )}
                 <ul>
                   {issues
                     .filter((i) => i.level === 'error')

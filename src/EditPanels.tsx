@@ -235,7 +235,7 @@ export function NodeEditor({ draft, node, edit }: { draft: Course; node: CourseN
   );
 }
 
-export function CourseEditor({ draft, edit }: { draft: Course; edit: Edit }) {
+export function CourseEditor({ draft, edit, onDelete }: { draft: Course; edit: Edit; onDelete: () => void }) {
   return (
     <aside className="panel edit-panel">
       <div className="muted small">Editing course · click a node to edit it</div>
@@ -280,6 +280,10 @@ export function CourseEditor({ draft, edit }: { draft: Course; edit: Edit }) {
           + module
         </button>
       </div>
+
+      <button className="danger" onClick={onDelete}>
+        Delete course
+      </button>
     </aside>
   );
 }

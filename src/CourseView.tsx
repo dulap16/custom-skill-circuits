@@ -33,7 +33,7 @@ import {
 import { NodePanel } from './NodePanel';
 import { buildPlan } from './planner';
 import { fmtDay, fmtMinutes, today } from './schedule';
-import { putCourse, resetCourse, useStore, validCourses } from './store';
+import { deleteCourse, putCourse, resetCourse, useStore, validCourses } from './store';
 
 const NODE_W = 220;
 const NODE_H = 72;
@@ -437,7 +437,17 @@ export function CourseView({ course, selectedId }: { course: Course; selectedId:
   const selected = shown.nodes.find((n) => n.id === selectedId) ?? null;
 
   let panel: React.ReactNode = null;
-  if (editing && draft) panel = selected ? <NodeEditor draft={draft} node={selected} edit={edit} /> : <CourseEditor draft={draft} edit={edit} />;
+  const removeThisCourse = async () => {
+    if (!(await deleteCourse(`${course.id}.yaml`, course.title))) return;
+    localStorage.removeItem(focusKey);
+    location.hash = '#/';
+  };
+  if (editing && draft)
+    panel = selected ? (
+      <NodeEditor draft={draft} node={selected} edit={edit} />
+    ) : (
+      <CourseEditor draft={draft} edit={edit} onDelete={removeThisCourse} />
+    );
   else if (selected)
     panel = (
       <NodePanel

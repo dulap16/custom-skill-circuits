@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react';
 import { loadedCourses, type LoadedCourse } from './courses';
 import { taskKey, type Course } from './model';
 import { DEFAULT_AVAILABILITY, parseSchedule, type Availability } from './schedule';
-import { canEdit, fetchProgressFile, saveProgressFile } from './api';
+import { canEdit, deleteCourseFile, fetchProgressFile, saveProgressFile } from './api';
 import {
   LOCAL_PREFIX,
   PROGRESS_FILE,
@@ -161,6 +161,25 @@ export function putCourse(course: Course) {
     courses: exists ? state.courses.map((c) => (c.file === file ? entry : c)) : [...state.courses, entry],
     progress: { [course.id]: {}, ...state.progress },
   });
+}
+
+/** After a course file was deleted. Its progress stays in progress.json, so
+ *  importing the same course again brings the checked tasks back. */
+export function removeCourse(file: string) {
+  set({ courses: state.courses.filter((c) => c.file !== file) });
+}
+
+export async function deleteCourse(file: string, title: string): Promise<boolean> {
+  if (!confirm(`Delete the course "${title}"?\n\nIts file moves to the deleted-courses folder, so you can bring it back if you change your mind.`))
+    return false;
+  try {
+    await deleteCourseFile(file);
+  } catch (e) {
+    alert(`Couldn't delete it: ${(e as Error).message}`);
+    return false;
+  }
+  removeCourse(file);
+  return true;
 }
 
 export function putAvailability(availability: Availability) {

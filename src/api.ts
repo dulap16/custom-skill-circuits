@@ -39,3 +39,15 @@ export async function saveProgressFile(courses: AllProgress) {
   const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
   if (!res.ok || !body.ok) throw new Error(body.error ?? `Saving progress failed (${res.status})`);
 }
+
+/** Moves courses/<file> to deleted-courses/ and returns where it went. */
+export async function deleteCourseFile(file: string): Promise<string> {
+  const res = await fetch('/api/delete', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ path: `courses/${file}` }),
+  });
+  const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; movedTo?: string };
+  if (!res.ok || !body.ok) throw new Error(body.error ?? `Delete failed (${res.status})`);
+  return body.movedTo!;
+}

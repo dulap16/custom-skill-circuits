@@ -27,6 +27,10 @@ nodes:
     module: exchange
     why: "Every design choice in an exchange (speed, fairness, determinism) follows from its job: letting strangers trade safely at a fair price. This talk is the map for the whole course."
     tasks:
+      - id: before
+        text: "Before reading: you want to sell 100 shares to strangers you don't trust. List what could go wrong and who should prevent it"
+        kind: exercise
+        minutes: 5
       - id: watch
         text: Watch the first half of Brian Nigito's "How to Build an Exchange" (Jane Street tech talk)
         kind: watch
@@ -43,6 +47,10 @@ nodes:
     requires: [what-an-exchange-is-for]
     why: The order book is the data structure you will build three times in this course; bid, ask, spread and depth are the words the whole team will use.
     tasks:
+      - id: before
+        text: "Before reading: buyers and sellers keep sending prices and sizes. Design on paper how to store them so the best price is instant to find"
+        kind: exercise
+        minutes: 5
       - id: read
         text: Read WK Selph's "How to Build a Fast Limit Order Book" up to where the C structs start
         kind: read
@@ -63,6 +71,10 @@ nodes:
     requires: [order-book]
     why: The matching engine decides who trades with whom. Getting the priority rule exactly right is what makes the exchange fair and testable.
     tasks:
+      - id: before
+        text: "Before reading: two people bid the same price and one seller arrives. Give two fair ways to split the trade and who each favours"
+        kind: exercise
+        minutes: 5
       - label: Learn the matching rules
         anyOf:
           - id: wiki
@@ -90,6 +102,10 @@ nodes:
     requires: [matching]
     why: Every order the engine holds is a small state machine; most exchange bugs are a wrong transition, like cancelling something that was already filled.
     tasks:
+      - id: before
+        text: "Before reading: a cancel and a fill for the same order arrive at almost the same time. List every outcome and which ones are bugs"
+        kind: exercise
+        minutes: 5
       - id: read
         text: Read the Add Order, Order Executed, Order Cancel, Order Delete and Order Replace messages in the Nasdaq ITCH 5.0 spec
         kind: read
@@ -110,6 +126,10 @@ nodes:
     requires: [order-life]
     why: "This is the architecture you will build at Omega: gateway, risk checks, sequencer, matching engine and publishers. Knowing what each box does lets you join design discussions from day one."
     tasks:
+      - id: before
+        text: "Before reading: an order arrives from outside. List every step it must pass before it may trade, and what breaks if you skip each"
+        kind: exercise
+        minutes: 5
       - id: watch
         text: Watch the second half of Nigito's "How to Build an Exchange", focusing on the architecture
         kind: watch
@@ -126,6 +146,10 @@ nodes:
     requires: [order-book]
     why: Your exchange both consumes a feed (the live market Omega replays) and publishes one (to the trading algos). L1, L2 and L3 decide how much of the book each side can see.
     tasks:
+      - id: before
+        text: "Before reading: two people bid 100 each at one price, and you see only the total of 200. What can't you know about the queue?"
+        kind: exercise
+        minutes: 5
       - id: read
         text: "Read Databento's market data schemas page: the L0 to L3 table and what MBO and MBP mean"
         kind: read
@@ -167,6 +191,10 @@ nodes:
     requires: [path-of-an-order, market-data]
     why: Replaying a real feed without the other market makers raises hard design questions. Arriving with good questions is how you earn ownership of a component early.
     tasks:
+      - id: before
+        text: "Before reading: you replay yesterday's real orders and add one of your own. What happens to the trades recorded after it?"
+        kind: exercise
+        minutes: 5
       - id: read
         text: Read Databento's MBO schema page, focusing on the action types (add, cancel, modify, trade, fill)
         kind: read
@@ -202,6 +230,10 @@ nodes:
     module: cpp
     why: Competitive code is one file that runs once; exchange code is a codebase people change for years. A proper setup with a build, warnings, sanitizers and tests catches bugs before they reach the engine.
     tasks:
+      - id: before
+        text: "Before reading: write down three bugs your compiler wouldn't catch today, and how you'd notice each one"
+        kind: exercise
+        minutes: 5
       - id: read
         text: 'Read "An Introduction to Modern CMake": Introduction to the Basics and How to Structure Your Project'
         kind: read
@@ -223,6 +255,10 @@ nodes:
     requires: [production-cpp]
     why: In an exchange every order, buffer and socket must have exactly one owner and be cleaned up exactly once. RAII makes that automatic instead of something you have to remember.
     tasks:
+      - id: before
+        text: "Before reading: sketch a function that opens a file and can return early in three places. Find every path on which it leaks"
+        kind: exercise
+        minutes: 5
       - label: Learn the idea
         anyOf:
           - id: odwyer
@@ -250,6 +286,10 @@ nodes:
     requires: [ownership-raii]
     why: Passing an order from gateway to engine to publisher can silently copy it several times. Knowing when C++ copies, moves or does neither is the first step to a fast path.
     tasks:
+      - id: before
+        text: "Before reading: a function returns a vector of a million numbers. What has to be copied, and what could be skipped?"
+        kind: exercise
+        minutes: 5
       - id: watch
         text: 'Watch "Back to Basics: Move Semantics (part 1 of 2)" (Klaus Iglberger, CppCon 2019)'
         kind: watch
@@ -260,9 +300,15 @@ nodes:
         kind: exercise
         minutes: 30
       - id: check
-        text: Explain why a noexcept move constructor changes how std::vector grows
-        kind: reflect
-        minutes: 5
+        text: Explain why a move can be cheaper than a copy, and why a growing std::vector prefers copying if a move could throw
+        kind: explain
+        minutes: 15
+        points:
+          - A copy has to duplicate everything the object owns, because both objects stay usable; a move takes over what the source owns, so its cost doesn't depend on how much that is
+          - A plain struct of numbers gains nothing from a move, because it owns nothing outside itself
+          - "std::move moves nothing by itself: it is a cast that lets the move constructor be chosen, and without one you still get a copy"
+          - When a vector grows it promises that the old contents survive if something throws; with copies the old elements are still intact, but after a half-finished move some are already emptied
+          - So it moves if the move constructor is noexcept and copies otherwise; a type that can't be copied is moved anyway, and then the promise is lost if a move throws
 
   - id: templates
     title: "Templates: write once, many types"
@@ -270,6 +316,10 @@ nodes:
     requires: [production-cpp]
     why: Templates let one order book work for any order or price type while compiling to code as fast as hand-written. They're also how the STL you use daily is built.
     tasks:
+      - id: before
+        text: "Before reading: you need the same order book for two order types. List your options without templates and what each one costs"
+        kind: exercise
+        minutes: 5
       - label: Learn the idea
         anyOf:
           - id: steagall
@@ -293,6 +343,10 @@ nodes:
     requires: [templates]
     why: Anything computed at compile time costs zero nanoseconds on the hot path, like lookup tables, message sizes or picking buy/sell logic without a runtime branch.
     tasks:
+      - id: before
+        text: "Before reading: pick three values your order book needs that never change while it runs. What's the earliest each could be computed?"
+        kind: exercise
+        minutes: 5
       - label: Learn the idea
         anyOf:
           - id: schurr
@@ -345,6 +399,10 @@ nodes:
     requires: [ownership-raii]
     why: A trip to main memory costs around 100 times an L1 cache hit, so data layout often matters more than big-O. That's why fast order books don't look like textbook ones.
     tasks:
+      - id: before
+        text: "Before reading: guess how much slower summing 1M ints in a linked list is than in a vector, and write down your reason"
+        kind: exercise
+        minutes: 5
       - id: watch
         text: Watch Scott Meyers, "CPU Caches and Why You Care" (code::dive 2014)
         kind: watch
@@ -354,6 +412,15 @@ nodes:
         text: Time summing 1M ints in a vector vs a list, and a 2D array row-wise vs column-wise; explain each gap
         kind: exercise
         minutes: 30
+      - id: explain
+        text: Explain why a vector beats a linked list at the same number of steps, and why the gap grows once data outgrows the cache
+        kind: explain
+        minutes: 15
+        points:
+          - Memory arrives in whole cache lines (usually 64 bytes), so reading one int of a vector brings its neighbours along, while a list node brings mostly bytes you don't need next
+          - A vector's next address is predictable, so the CPU fetches ahead; a list's next address is known only once the current node has arrived, so its misses are waited for one after another
+          - Big-O counts steps, but a trip to main memory costs around 100 times an L1 hit, so the number of misses decides the time
+          - While everything fits in cache a miss is rare for both; beyond that, a list with scattered nodes pays for a miss at almost every step
 
   - id: measuring
     title: Measuring before optimising
@@ -361,6 +428,10 @@ nodes:
     requires: [order-book-v1]
     why: Intuition about speed is usually wrong. Trading firms care about tail latency (p99, p99.9) because the slowest message is the one that loses money.
     tasks:
+      - id: before
+        text: "Before reading: two engines both average 1 µs, but one sometimes takes 1 ms. Which do you want, and what would you measure to tell?"
+        kind: exercise
+        minutes: 5
       - id: watch
         text: 'Watch Chandler Carruth, "Tuning C++: Benchmarks, and CPUs, and Compilers! Oh My!" (CppCon 2015)'
         kind: watch
@@ -387,6 +458,10 @@ nodes:
     requires: [cpu-caches]
     why: A call to malloc can take microseconds when it reaches the OS. Fast engines allocate everything up front and reuse it, so a busy market never triggers an allocation.
     tasks:
+      - id: before
+        text: "Before reading: invent a way to hand out and take back order objects without ever calling new after startup"
+        kind: exercise
+        minutes: 5
       - label: Learn the idea
         anyOf:
           - id: carpenter
@@ -410,6 +485,10 @@ nodes:
     requires: [compile-time]
     why: Reading the assembly is how you check that an abstraction really costs nothing, and it comes up constantly in low-latency interviews.
     tasks:
+      - id: before
+        text: "Before reading: rank a virtual call, a template call and a std::function call by speed, and write down why"
+        kind: exercise
+        minutes: 5
       - id: watch
         text: Watch Matt Godbolt, "What Has My Compiler Done for Me Lately?" (CppCon 2017)
         kind: watch
@@ -427,6 +506,10 @@ nodes:
     requires: [measuring, no-allocation, compiler-output]
     why: Two Optiver engineers show how everything in this module comes together in real trading systems, order books included.
     tasks:
+      - id: before
+        text: "Before reading: from your benchmark, name the three slowest things in order book v1 and what you'd try for each"
+        kind: exercise
+        minutes: 5
       - id: cook
         text: Watch Carl Cook, "When a Microsecond Is an Eternity" (CppCon 2017)
         kind: watch
@@ -468,15 +551,24 @@ nodes:
     requires: [path-of-an-order]
     why: Fairness needs one agreed order of events. One thread working through a sequenced stream is deterministic, easy to test and replay, and needs no locks on the hot path.
     tasks:
+      - id: before
+        text: "Before reading: two threads take orders for the same book. Find an order of steps where the later order trades first"
+        kind: exercise
+        minutes: 5
       - id: read
         text: Read Martin Fowler's "The LMAX Architecture" from the start through the Business Logic Processor section
         kind: read
         minutes: 30
         url: https://martinfowler.com/articles/lmax.html
       - id: check
-        text: Explain in 5 sentences why two threads matching the same book would break price-time priority
-        kind: reflect
-        minutes: 10
+        text: Explain why two threads matching the same book would break price-time priority, and why one thread can be fast enough
+        kind: explain
+        minutes: 15
+        points:
+          - Price-time priority needs one agreed order of events; with two threads the result depends on which one gets to the book first, so a later order can trade ahead of an earlier one
+          - A lock prevents corruption but not this, because it goes to whoever grabs it first and not to whoever arrived first; and since every order needs the same book, the threads would mostly wait for each other
+          - One thread working through a numbered stream always gives the same result for the same input, so it can be tested and replayed
+          - It is fast enough because matching an order is a short piece of work in memory, without locks or waiting, while slow work such as network and disk happens in other threads
 
   - id: sequencer-journal
     title: Sequencer, journal and replay
@@ -484,6 +576,10 @@ nodes:
     requires: [single-threaded-engine]
     why: If every input is sequenced and written down, you can rebuild the engine's exact state after a crash or replay a whole day to debug. That's how Omega can replay a live market reproducibly.
     tasks:
+      - id: before
+        text: "Before reading: the engine crashes after 10,000 orders. What must be on disk so you can rebuild its exact state?"
+        kind: exercise
+        minutes: 5
       - id: read
         text: "Read the rest of Fowler's LMAX article: the input/output disruptors, journaling and replication"
         kind: read
@@ -500,6 +596,10 @@ nodes:
     requires: [cpu-caches]
     why: Threads handing orders between gateway and engine must agree on what the other wrote. The memory model gives the rules; getting them wrong causes bugs that show up once a week in production.
     tasks:
+      - id: before
+        text: "Before reading: thread A writes data, then sets ready = true. Thread B waits for ready, then reads data. How could it still see old data?"
+        kind: exercise
+        minutes: 5
       - id: watch
         text: Watch Herb Sutter, "atomic<> Weapons", part 1
         kind: watch
@@ -509,6 +609,16 @@ nodes:
         text: Write a flag-and-data handoff between two threads, first relaxed, then acquire/release; run with -fsanitize=thread and explain the reports
         kind: exercise
         minutes: 40
+      - id: explain
+        text: Explain why a plain ready flag can let a thread read old data, and how release and acquire rule that out
+        kind: explain
+        minutes: 20
+        points:
+          - The compiler and the CPU may reorder memory accesses when a single thread can't tell the difference, so the flag can become visible before the data, or the data can be read before the flag
+          - Sharing a plain flag like this is a data race, which is undefined behaviour in C++, so the compiler may even read it once and loop forever
+          - A release store keeps everything written before it from moving after it; an acquire load keeps everything after it from moving before it
+          - "The guarantee comes from the pair: if the acquire load sees the value the release store wrote, everything the writer did before the store is visible to the reader"
+          - relaxed makes the flag itself atomic but orders nothing around it, so old data is still possible
 
   - id: spsc-queue
     title: "Mini-project: a lock-free queue"
@@ -558,6 +668,10 @@ nodes:
     requires: [market-data, ownership-raii]
     why: Real feeds and order entry speak compact binary formats. Parsing them without copying or allocating is the first thing a feed handler must do fast.
     tasks:
+      - id: before
+        text: "Before reading: design the smallest fixed layout you can for an add-order message. How many bytes is it?"
+        kind: exercise
+        minutes: 5
       - id: read
         text: Read the ITCH 5.0 spec's data types section and the Add Order and Order Executed message layouts
         kind: read
@@ -578,6 +692,10 @@ nodes:
     requires: [path-of-an-order]
     why: Orders usually arrive over TCP and market data goes out over UDP multicast. Knowing why each is chosen explains a lot of exchange architecture.
     tasks:
+      - id: before
+        text: "Before reading: 1,000 clients need the same price update at the same moment. Compare sending it to each one with other ways"
+        kind: exercise
+        minutes: 5
       - id: read
         text: Read Beej's Guide to Network Programming, chapters 2, 5 and 6
         kind: read
@@ -599,6 +717,10 @@ nodes:
     requires: [networking-basics]
     why: A gateway serves many connections from one thread with an event loop. Low-latency systems often spin on the socket instead of sleeping, because waking up costs microseconds.
     tasks:
+      - id: before
+        text: "Before reading: one thread must serve 100 connections, and reading from a silent one blocks. Invent a way to serve them all"
+        kind: exercise
+        minutes: 5
       - id: read
         text: Read the epoll(7) man page
         kind: read
@@ -644,6 +766,10 @@ nodes:
     requires: [order-book-v1]
     why: '"What does this class look like in memory?" is an interview favourite: vtables, padding and alignment explain both performance surprises and sizeof puzzles.'
     tasks:
+      - id: before
+        text: "Before reading: guess sizeof for a struct with a char, an int and a char, then again after adding a virtual function. Say why"
+        kind: exercise
+        minutes: 5
       - id: watch
         text: Watch Arthur O'Dwyer, "dynamic_cast From Scratch" (CppCon 2017)
         kind: watch
@@ -664,11 +790,25 @@ nodes:
     requires: [order-book-v1]
     why: UB is why code that works at -O0 breaks at -O3, and spotting it in a snippet is a standard C++ interview question.
     tasks:
+      - id: before
+        text: "Before reading: guess what a compiler may do with if (x + 1 < x) when x is an int, and why that might surprise you"
+        kind: exercise
+        minutes: 5
       - id: read
         text: Read John Regehr, "A Guide to Undefined Behavior in C and C++, Part 1"
         kind: read
         minutes: 30
         url: https://blog.regehr.org/archives/213
+      - id: explain
+        text: Explain why the compiler may delete a safety check from code with undefined behaviour, and why -O0 often hides it
+        kind: explain
+        minutes: 15
+        points:
+          - The standard promises nothing once undefined behaviour happens, so the compiler may assume it never does and optimise for the remaining cases
+          - For example, signed overflow is assumed impossible, so x + 1 < x is always false and the check disappears; so does a null check after the pointer was already used
+          - The assumption spreads to the code around it, so the damage can show up far from the faulty line, or even before it
+          - At -O0 the compiler translates almost line by line and rarely uses these assumptions, so the code seems to work until an optimiser or a new compiler version does; passing tests proves nothing here
+          - The rule exists partly because hardware differed and some errors are hard to detect; compilers now also use it to make correct programs faster
       - id: ubsan
         text: Run your whole test suite with -fsanitize=undefined and fix everything it reports
         kind: exercise

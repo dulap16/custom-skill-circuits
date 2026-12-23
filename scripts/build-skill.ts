@@ -20,6 +20,7 @@ mkdirSync(join(out, 'scripts'), { recursive: true });
 copyFileSync(join(root, 'claude-skill', 'SKILL.md'), join(out, 'SKILL.md'));
 copyFileSync(join(root, 'docs', 'STYLE_GUIDE.md'), join(out, 'references', 'STYLE_GUIDE.md'));
 copyFileSync(join(root, 'docs', 'COURSE_FORMAT.md'), join(out, 'references', 'COURSE_FORMAT.md'));
+copyFileSync(join(root, 'books.yaml'), join(out, 'references', 'books.yaml'));
 
 // Example: the example course if it's still there, else the largest valid course.
 const courses = readdirSync(join(root, 'courses'))

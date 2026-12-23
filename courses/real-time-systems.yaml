@@ -32,6 +32,8 @@ nodes:
             text: Read Buttazzo, Hard Real-Time Computing Systems (3rd ed.), Chapter 1
             kind: read
             minutes: 45
+            book: buttazzo
+            sections: ["1"]
           - id: lecture
             text: Watch your course's first lecture on real-time systems
             kind: watch
@@ -61,6 +63,8 @@ nodes:
         text: "Read Buttazzo Chapter 2: timing constraints and task states"
         kind: read
         minutes: 50
+        book: buttazzo
+        sections: ["2"]
       - id: draw
         text: Draw (C=1, T=4) and (C=2, T=6) on one timeline until the pattern repeats
         kind: exercise
@@ -80,6 +84,8 @@ nodes:
         text: Read the start of Buttazzo Chapter 4, up to the utilization factor
         kind: read
         minutes: 20
+        book: buttazzo
+        sections: ["4"]
       - id: solve
         text: Make up three task sets and compute U. Which ones are hopeless?
         kind: exercise
@@ -100,6 +106,8 @@ nodes:
         text: Solve the exercises at the end of Buttazzo Chapter 2 and redo the ones you got wrong
         kind: quiz
         minutes: 45
+        book: buttazzo
+        sections: ["2"]
 
   - id: rate-monotonic
     title: Rate monotonic scheduling
@@ -117,6 +125,8 @@ nodes:
             text: Read Buttazzo §4.3 "Rate Monotonic Scheduling"
             kind: read
             minutes: 45
+            book: buttazzo
+            sections: ["4.3"]
           - id: slides
             text: Chalmers' lecture 11, the part on RM
             kind: read
@@ -168,6 +178,8 @@ nodes:
         text: Read Buttazzo §4.5 "Deadline Monotonic"
         kind: read
         minutes: 30
+        book: buttazzo
+        sections: ["4.5"]
       - id: example
         text: "Break RM on purpose: find two tasks it misses but DM saves"
         kind: exercise
@@ -189,6 +201,8 @@ nodes:
             text: Read the response-time analysis part of Buttazzo §4.5
             kind: read
             minutes: 40
+            book: buttazzo
+            sections: ["4.5"]
           - id: slides
             text: Chalmers' lecture 11, the part on response times
             kind: read
@@ -224,6 +238,8 @@ nodes:
         text: Solve the RM and DM exercises at the end of Buttazzo Chapter 4
         kind: exercise
         minutes: 90
+        book: buttazzo
+        sections: ["4"]
       - label: Try an exam question
         anyOf:
           - id: past-exam
@@ -269,6 +285,8 @@ nodes:
         text: Read Buttazzo §4.4 "Earliest Deadline First"
         kind: read
         minutes: 40
+        book: buttazzo
+        sections: ["4.4"]
       - id: timeline
         text: Draw (C=4, T=8) and (C=9, T=20) under RM and under EDF. Where does RM miss?
         kind: exercise
@@ -312,6 +330,8 @@ nodes:
             text: Read Buttazzo §4.6 on EDF with deadlines shorter than periods
             kind: read
             minutes: 50
+            book: buttazzo
+            sections: ["4.6"]
           - id: slides
             text: Chalmers' lecture 13, with a worked example
             kind: read
@@ -390,6 +410,8 @@ nodes:
             text: Read the start of Buttazzo Chapter 7, on priority inversion
             kind: read
             minutes: 30
+            book: buttazzo
+            sections: ["7"]
           - id: pathfinder
             text: What really happened on Mars?
             kind: read
@@ -420,10 +442,14 @@ nodes:
         text: Read Buttazzo Chapter 7 on priority inheritance
         kind: read
         minutes: 45
+        book: buttazzo
+        sections: ["7.6"]
       - id: pcp
         text: Read Buttazzo Chapter 7 on the priority ceiling and the stack resource policy
         kind: read
         minutes: 60
+        book: buttazzo
+        sections: ["7.7", "7.8"]
       - id: explain
         text: Explain why priority inheritance still allows deadlock and chains of blocking, and why the priority ceiling stops both
         kind: explain

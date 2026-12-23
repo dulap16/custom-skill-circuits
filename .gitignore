@@ -5,3 +5,5 @@ tsconfig.tsbuildinfo
 skill-dist
 progress.json.tmp
 deleted-courses
+# the books' PDFs: big, and usually not yours to share
+/books/

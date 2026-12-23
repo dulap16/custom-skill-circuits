@@ -22,7 +22,7 @@ import { allTasks, parseCourse } from '../src/model.ts';
 const MAX_BODY = 1_000_000;
 const TIMEOUT = 180_000;
 
-class HttpError extends Error {
+export class HttpError extends Error {
   status: number;
   constructor(status: number, message: string) {
     super(message);
@@ -30,7 +30,7 @@ class HttpError extends Error {
   }
 }
 
-async function readJson(req: IncomingMessage): Promise<any> {
+export async function readJson(req: IncomingMessage): Promise<any> {
   // Requiring JSON makes browsers ask first (CORS), so other sites can't post here.
   if (!req.headers['content-type']?.startsWith('application/json')) throw new HttpError(415, 'send JSON');
   const chunks: Buffer[] = [];
@@ -44,7 +44,7 @@ async function readJson(req: IncomingMessage): Promise<any> {
 }
 
 /** Answers with whatever the handler returns, or its error. */
-const handle =
+export const handle =
   (fn: (req: IncomingMessage) => Promise<object>) => async (req: IncomingMessage, res: ServerResponse) => {
     let status = 200;
     let body: object;

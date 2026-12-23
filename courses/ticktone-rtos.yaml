@@ -65,6 +65,8 @@ nodes:
         kind: read
         minutes: 40
         url: https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf
+        book: pm0214
+        sections: ["2.1"]
       - id: godbolt
         text: Turn two small C functions into assembly for your chip (-mcpu=cortex-m4 -mthumb) and explain each line
         kind: exercise
@@ -148,6 +150,8 @@ nodes:
         kind: read
         minutes: 40
         url: https://www.st.com/resource/en/reference_manual/dm00135183.pdf
+        book: rm0390
+        sections: ["7.3", "7.4", "6.3.10"]
       - id: build
         text: Blink the green LED (LD2, pin PA5) using only your own definitions, no libraries
         kind: build
@@ -169,6 +173,8 @@ nodes:
         kind: read
         minutes: 50
         url: https://www.st.com/resource/en/reference_manual/dm00135183.pdf
+        book: rm0390
+        sections: ["6.2", "3.4"]
       - id: build
         text: Take the chip to 180 MHz and see the blink speed up
         kind: build
@@ -190,6 +196,8 @@ nodes:
         kind: read
         minutes: 40
         url: https://www.st.com/resource/en/reference_manual/dm00135183.pdf
+        book: rm0390
+        sections: ["25.4", "25.6"]
       - id: build
         text: Get printf working over USB at 115200 baud, using USART2
         kind: build
@@ -241,6 +249,8 @@ nodes:
             kind: read
             minutes: 60
             url: https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf
+            book: pm0214
+            sections: ["2.3"]
           - id: memfault
             text: A practical guide to Cortex-M exceptions
             kind: read
@@ -269,6 +279,8 @@ nodes:
         kind: read
         minutes: 35
         url: https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf
+        book: pm0214
+        sections: ["4.5"]
       - id: build
         text: Make a tick that counts milliseconds, and blink and print from it
         kind: build
@@ -302,6 +314,8 @@ nodes:
         kind: build
         minutes: 50
         url: https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf
+        book: pm0214
+        sections: ["2.1.3"]
       - id: check
         text: Explain why a counter shared by main and an interrupt loses counts, and why RTOSes mask only some interrupts to fix it
         kind: explain
@@ -394,6 +408,8 @@ nodes:
             text: Read Yiu's Definitive Guide to Cortex-M3/M4, chapter 10
             kind: read
             minutes: 75
+            book: yiu-cortex-m
+            sections: ["10"]
           - id: memfault
             text: How an RTOS switches tasks on your chip
             kind: read
@@ -610,6 +626,8 @@ nodes:
         kind: practice
         minutes: 90
         url: https://greenteapress.com/wp/semaphores/
+        book: semaphores
+        sections: ["3"]
       - id: port
         text: Run your favourite puzzle on your own kernel
         kind: build
@@ -689,6 +707,8 @@ nodes:
             text: Read Buttazzo on Rate Monotonic and response times (Hard Real-Time Computing Systems, §4.3 and §4.5)
             kind: read
             minutes: 90
+            book: buttazzo
+            sections: ["4.3", "4.5"]
           - id: lecture
             text: Study the TUM lecture on periodic scheduling, once it is released
             kind: read
@@ -748,6 +768,8 @@ nodes:
         kind: read
         minutes: 60
         url: https://www.dspguide.com/ch3.htm
+        book: dsp-guide
+        sections: ["3"]
       - id: slides
         text: Read the lecture on converters (L3, around slides 90–95)
         kind: read
@@ -813,6 +835,8 @@ nodes:
         kind: read
         minutes: 60
         url: https://www.st.com/resource/en/reference_manual/dm00135183.pdf
+        book: rm0390
+        sections: ["26.6", "26.6.4"]
       - id: check
         text: Work out the clock settings for 48 kHz stereo, and how far off you end up
         kind: exercise
@@ -833,6 +857,8 @@ nodes:
         kind: read
         minutes: 50
         url: https://www.st.com/resource/en/reference_manual/dm00135183.pdf
+        book: rm0390
+        sections: ["9.3", "9.4"]
       - id: check
         text: Draw who fills and who plays which half, and compute your deadline for 128 samples at 48 kHz
         kind: reflect
@@ -902,6 +928,8 @@ nodes:
         kind: read
         minutes: 40
         url: https://www.st.com/resource/en/reference_manual/dm00135183.pdf
+        book: rm0390
+        sections: ["13.3.5", "7.4.4"]
       - id: keys
         text: Write a key task that looks every 5 ms, ignores bouncing, and sends notes to the queue
         kind: build
@@ -1209,6 +1237,8 @@ nodes:
         text: Read Harris & Harris, Digital Design and Computer Architecture (ARM edition), §7.5
         kind: read
         minutes: 90
+        book: harris-arm
+        sections: ["7.5"]
       - id: stalls
         text: Count the cycles of a short piece of code that needs a value too early, with and without the shortcut
         kind: exercise
@@ -1226,6 +1256,8 @@ nodes:
         kind: read
         minutes: 45
         url: https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf
+        book: pm0214
+        sections: ["2.4"]
       - id: build
         text: Write a crash handler that prints the guilty instruction and the reason
         kind: build
@@ -1258,6 +1290,8 @@ nodes:
         kind: read
         minutes: 60
         url: https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf
+        book: pm0214
+        sections: ["4.2"]
       - id: guard
         text: Make a task's stack overflow stop cleanly instead of spilling into its neighbour
         kind: build
@@ -1278,6 +1312,8 @@ nodes:
         text: Read Horn's EDF (L6 slides 35–40) and Buttazzo §4.4
         kind: read
         minutes: 50
+        book: buttazzo
+        sections: ["4.4"]
       - id: build
         text: Add a mode that always runs the task with the nearest deadline
         kind: build
@@ -1309,6 +1345,8 @@ nodes:
             text: Read Buttazzo chapter 7 on priority ceilings and the stack resource policy
             kind: read
             minutes: 75
+            book: buttazzo
+            sections: ["7.7", "7.8"]
           - id: paper
             text: The original 1990 paper, the priority ceiling part
             kind: read
@@ -1361,6 +1399,8 @@ nodes:
         kind: read
         minutes: 40
         url: https://www.dspguide.com/ch4.htm
+        book: dsp-guide
+        sections: ["4"]
       - id: build
         text: Rebuild your oscillator without floats, and compare speed and sound
         kind: build

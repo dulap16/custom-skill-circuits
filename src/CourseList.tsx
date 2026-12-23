@@ -1,11 +1,13 @@
 import { useRef, useState } from 'react';
 import { canEdit, saveFile } from './api';
+import { missingPdfs } from './books';
 import { openInEditMode } from './CourseView';
 import { computeStatuses, courseToYaml, makeId, type Course } from './model';
 import { ImportDialog } from './ImportCourse';
+import { MissingBooks } from './MissingBooks';
 import { DayAgenda, usePlan } from './PlanPage';
 import { fmtMinutes } from './schedule';
-import { deleteCourse, importProgress, putCourse, useStore } from './store';
+import { deleteCourse, importProgress, putCourse, useStore, validCourses } from './store';
 import { exportAll, parseProgressJson } from './storage';
 
 async function createCourse(existing: Set<string>) {
@@ -82,6 +84,9 @@ export function CourseList() {
     }
   };
 
+  const missing = canEdit
+    ? missingPdfs(store.books, validCourses(store), store.pdfs, store.progress).filter((m) => !store.hiddenBooks.includes(m.book.id)).length
+    : 0;
   const ids = new Set(store.courses.flatMap((c) => (c.course ? [c.course.id] : [])));
 
   return (
@@ -90,8 +95,9 @@ export function CourseList() {
       onDragOver={(e) => canEdit && e.preventDefault()}
       onDrop={async (e) => {
         const f = e.dataTransfer.files[0];
-        if (!canEdit || !f || !/\.ya?ml$/i.test(f.name)) return;
-        e.preventDefault();
+        if (!canEdit || !f) return;
+        e.preventDefault(); // or the browser leaves the app to open the file
+        if (!/\.ya?ml$/i.test(f.name)) return;
         setImportText(await f.text());
       }}
     >
@@ -101,6 +107,14 @@ export function CourseList() {
         <div className="list-actions">
           <a className="button" href="#/plan">
             Plan
+          </a>
+          <a className="button" href="#/books">
+            Books
+            {missing > 0 && (
+              <span className="count-badge" title={`${missing} ${missing === 1 ? 'book needs' : 'books need'} a PDF`}>
+                {missing}
+              </span>
+            )}
           </a>
           {canEdit && <button onClick={() => createCourse(ids)}>+ New course</button>}
           {canEdit && <button onClick={() => setImportText('')}>Import course</button>}
@@ -117,6 +131,7 @@ export function CourseList() {
       </header>
 
       <TodayCard />
+      <MissingBooks home />
 
       {store.courses.length === 0 && (
         <p className="muted">

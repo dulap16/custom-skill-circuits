@@ -1,11 +1,14 @@
-// Dev-server endpoints that let the app save courses/*.yaml and schedule.yaml
-// (/api/save: only those paths, and only content that validates) and read and
-// write progress.json (/api/progress). Explain tasks have their own in explainApi.ts.
+// Dev-server endpoints that let the app save courses/*.yaml, schedule.yaml and
+// books.yaml (/api/save: only those paths, and only content that validates) and read
+// and write progress.json (/api/progress). Explain tasks have their own in
+// explainApi.ts, and the books' PDFs in booksApi.ts.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
+import { booksApi } from './booksApi.ts';
 import { explainApi } from './explainApi.ts';
-import { parseCourse } from '../src/model.ts';
+import { parseBooks } from '../src/books.ts';
+import { parseCourse, type Issue } from '../src/model.ts';
 import { parseSchedule } from '../src/schedule.ts';
 import { PROGRESS_FILE, parseProgressJson, progressProblems, progressToJson, type AllProgress } from '../src/storage.ts';
 
@@ -14,6 +17,7 @@ export function devApi(): Plugin {
     name: 'skill-circuits-dev-api',
     configureServer(server) {
       explainApi(server);
+      booksApi(server);
       const progressPath = join(server.config.root, PROGRESS_FILE);
 
       server.middlewares.use('/api/progress', (req, res) => {
@@ -97,22 +101,26 @@ export function devApi(): Plugin {
         req.on('data', (c) => (data += c));
         req.on('end', () => {
           try {
-            const { path, content, create } = JSON.parse(data) as { path: string; content: string; create?: boolean };
-            if (typeof content !== 'string') return reply(400, { error: 'content must be a string' });
-            const course = /^courses\/([a-z0-9]+(?:-[a-z0-9]+)*)\.yaml$/.exec(path);
-            let issues;
-            if (path === 'schedule.yaml') {
-              issues = parseSchedule(content).issues;
-            } else if (course) {
-              const parsed = parseCourse(content, `${course[1]}.yaml`);
-              issues = parsed.issues;
-              if (parsed.course && parsed.course.id !== course[1])
-                issues.push({ level: 'error', where: path, message: `course id must be "${course[1]}"` });
-            } else return reply(400, { error: `refusing to write ${path}` });
+            const { files } = JSON.parse(data) as { files: { path: string; content: string; create?: boolean }[] };
+            // Check every file before writing any.
+            const issues: Issue[] = [];
+            for (const { path, content, create } of files) {
+              if (typeof content !== 'string') return reply(400, { error: 'content must be a string' });
+              const course = /^courses\/([a-z0-9]+(?:-[a-z0-9]+)*)\.yaml$/.exec(path);
+              if (path === 'schedule.yaml') {
+                issues.push(...parseSchedule(content).issues);
+              } else if (path === 'books.yaml') {
+                issues.push(...parseBooks(content).issues);
+              } else if (course) {
+                const parsed = parseCourse(content, `${course[1]}.yaml`);
+                issues.push(...parsed.issues);
+                if (parsed.course && parsed.course.id !== course[1])
+                  issues.push({ level: 'error', where: path, message: `course id must be "${course[1]}"` });
+              } else return reply(400, { error: `refusing to write ${path}` });
+              if (create && existsSync(join(server.config.root, path))) return reply(409, { error: `${path} already exists` });
+            }
             if (issues.some((i) => i.level === 'error')) return reply(422, { error: 'not saved: the file has errors', issues });
-            const full = join(server.config.root, path);
-            if (create && existsSync(full)) return reply(409, { error: `${path} already exists` });
-            writeFileSync(full, content);
+            for (const { path, content } of files) writeFileSync(join(server.config.root, path), content);
             reply(200, { ok: true, issues });
           } catch (e) {
             reply(500, { error: (e as Error).message });

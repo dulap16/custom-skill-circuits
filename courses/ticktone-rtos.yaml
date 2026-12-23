@@ -59,7 +59,7 @@ nodes:
         text: How functions use the stack (Samek, lessons 8 and 9)
         kind: watch
         minutes: 50
-        url: https://www.youtube.com/playlist?list=PLPW8O6W-1chwyTzI3BHwBLbGQoPFxPAPM
+        url: https://www.youtube.com/watch?v=Ju4KivZIL1g&list=PLPW8O6W-1chwyTzI3BHwBLbGQoPFxPAPM
       - id: pm0214
         text: Skim the chip's registers, modes and two stacks (PM0214 §2.1)
         kind: read
@@ -111,7 +111,7 @@ nodes:
             text: How a chip wakes up (Samek, lessons 13 to 15)
             kind: watch
             minutes: 100
-            url: https://www.youtube.com/playlist?list=PLPW8O6W-1chwyTzI3BHwBLbGQoPFxPAPM
+            url: https://www.youtube.com/watch?v=zFAnW7Tzu4U&list=PLPW8O6W-1chwyTzI3BHwBLbGQoPFxPAPM
           - id: guide
             text: The bare-metal guide on booting, the vector table and the linker script
             kind: read
@@ -142,7 +142,7 @@ nodes:
         text: Make an LED blink through memory (Samek, lessons 4 and 5)
         kind: watch
         minutes: 40
-        url: https://www.youtube.com/playlist?list=PLPW8O6W-1chwyTzI3BHwBLbGQoPFxPAPM
+        url: https://www.youtube.com/watch?v=1Kjh0CAgnl4&list=PLPW8O6W-1chwyTzI3BHwBLbGQoPFxPAPM
       - id: rm
         text: How to switch on a pin (RM0390, the RCC and GPIO chapters)
         kind: read
@@ -235,7 +235,7 @@ nodes:
             text: Interrupts, from why to how (Samek, lessons 16 to 18)
             kind: watch
             minutes: 65
-            url: https://www.youtube.com/playlist?list=PLPW8O6W-1chwyTzI3BHwBLbGQoPFxPAPM
+            url: https://www.youtube.com/watch?v=jP1JymlHUtc&list=PLPW8O6W-1chwyTzI3BHwBLbGQoPFxPAPM
           - id: pm0214
             text: "Straight from the source: the exception model (PM0214 §2.3)"
             kind: read
@@ -292,7 +292,7 @@ nodes:
         text: Race conditions (Samek, lesson 20)
         kind: watch
         minutes: 25
-        url: https://www.youtube.com/playlist?list=PLPW8O6W-1chwyTzI3BHwBLbGQoPFxPAPM
+        url: https://www.youtube.com/watch?v=3ha72Y8pyD4
       - id: break
         text: "Make it happen: count in main and in the tick interrupt at once, and watch counts go missing"
         kind: exercise
@@ -462,7 +462,7 @@ nodes:
         text: Taking turns and sleeping well (Samek, lessons 24 and 25)
         kind: watch
         minutes: 60
-        url: https://www.youtube.com/playlist?list=PLPW8O6W-1chwyTzI3BHwBLbGQoPFxPAPM
+        url: https://www.youtube.com/watch?v=PX_LDyiXs5Y&list=PLPW8O6W-1chwyTzI3BHwBLbGQoPFxPAPM
       - id: build
         text: Add a task table, fair turns, a sleeping delay and an idle task
         kind: build
@@ -483,7 +483,7 @@ nodes:
         text: Urgent tasks first (Samek, lesson 26)
         kind: watch
         minutes: 40
-        url: https://www.youtube.com/playlist?list=PLPW8O6W-1chwyTzI3BHwBLbGQoPFxPAPM
+        url: https://www.youtube.com/watch?v=kLxxXNCrY60
       - id: build
         text: Always run the most urgent ready task, and find it equally fast however many there are
         kind: build
@@ -587,7 +587,7 @@ nodes:
         text: How tasks signal each other (Samek, lesson 27)
         kind: watch
         minutes: 55
-        url: https://www.youtube.com/playlist?list=PLPW8O6W-1chwyTzI3BHwBLbGQoPFxPAPM
+        url: https://www.youtube.com/watch?v=IrDcBZX0AdY
       - id: build
         text: Build a semaphore that tasks can wait on, with a timeout, and interrupts can signal
         kind: build
@@ -649,7 +649,7 @@ nodes:
         text: Locks and how they go wrong (Samek, lesson 28)
         kind: watch
         minutes: 50
-        url: https://www.youtube.com/playlist?list=PLPW8O6W-1chwyTzI3BHwBLbGQoPFxPAPM
+        url: https://www.youtube.com/watch?v=kcpVI3IjUUM
       - id: mars
         text: What really happened on Mars, from the engineer who led the software
         kind: read
@@ -1252,7 +1252,7 @@ nodes:
         text: How a stack overflows (Samek, lesson 10)
         kind: watch
         minutes: 35
-        url: https://www.youtube.com/playlist?list=PLPW8O6W-1chwyTzI3BHwBLbGQoPFxPAPM
+        url: https://www.youtube.com/watch?v=jmzvued3w3Y
       - id: read
         text: How the chip guards memory (PM0214 §4.2)
         kind: read

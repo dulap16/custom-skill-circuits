@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { bookInTask, retype } from './bookLinks';
 import { allBooks, sectionLabel } from './books';
 import {
   NODE_TYPES,
@@ -135,6 +136,7 @@ function TaskFields({
   const [bookOpen, setBookOpen] = useState(false);
   const store = useStore();
   const books = allBooks(store.books, validCourses(store));
+  const suggested = task.book ? null : bookInTask(task, books);
   const bookTitle = books.find((b) => b.id === task.book)?.title ?? task.book;
   return (
     <div className="edit-task">
@@ -142,7 +144,7 @@ function TaskFields({
         className="task-text-input"
         placeholder="Read §4.3 of …  (start with a verb, name the exact source)"
         value={task.text}
-        onChange={(e) => onChange((t) => void (t.text = e.target.value))}
+        onChange={(e) => onChange((t) => retype(t, e.target.value, books))}
       />
       <div className="edit-task-meta">
         <select
@@ -174,7 +176,21 @@ function TaskFields({
               + link
             </button>
           ))}
-        {!bookOpen && (
+        {!bookOpen && suggested && (
+          <button
+            className="link-chip add"
+            title={`Link it to ${books.find((b) => b.id === suggested.book)?.title}`}
+            onClick={() =>
+              onChange((t) => {
+                t.book = suggested.book;
+                t.sections = suggested.sections;
+              })
+            }
+          >
+            + 📕 {suggested.sections?.map(sectionLabel).join(', ') ?? 'this book'}
+          </button>
+        )}
+        {!bookOpen && !suggested && (
           <button
             className={`link-chip ${task.book ? '' : 'add reveal'}`}
             title={task.book ? bookTitle : 'Link this task to a chapter of a book'}

@@ -1,9 +1,11 @@
 // "Import course": take a course written elsewhere (e.g. by Claude in the Claude
 // app using the skill-circuits-course skill), check it, and save it to courses/.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { saveFile } from './api';
+import { saveFiles } from './api';
+import { importBooks } from './bookLinks';
+import { booksToYaml, parseBooks } from './books';
 import { courseToYaml, parseCourse } from './model';
-import { putCourse, useStore } from './store';
+import { putBooks, putCourse, useStore } from './store';
 
 /** Accept a bare YAML file or a chat reply with the YAML inside a ``` fence. */
 export function extractYaml(text: string): string {
@@ -24,8 +26,18 @@ export function ImportDialog({ initialText, onClose }: { initialText: string; on
     return () => removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const parsed = useMemo(() => (text.trim() ? parseCourse(extractYaml(text), 'pasted course') : null), [text]);
-  const course = parsed?.course ?? null;
+  const parsed = useMemo(() => {
+    if (!text.trim()) return null;
+    const yaml = extractYaml(text);
+    const { course, issues } = parseCourse(yaml, 'pasted course');
+    if (!course) return { fitted: null, issues };
+    // New books come along in the same file.
+    const brought = parseBooks(yaml, 'books');
+    const bad = brought.issues.length > 0;
+    return { fitted: bad ? null : importBooks(course, brought.books, store.books), issues: [...issues, ...brought.issues] };
+  }, [text, store.books]);
+  const fitted = parsed?.fitted ?? null;
+  const course = fitted?.course ?? null;
   const errors = parsed?.issues.filter((i) => i.level === 'error') ?? [];
   const warnings = parsed?.issues.filter((i) => i.level === 'warning') ?? [];
   const existing = course ? store.courses.find((c) => c.course?.id === course.id)?.course : undefined;
@@ -33,11 +45,16 @@ export function ImportDialog({ initialText, onClose }: { initialText: string; on
   const readFile = async (f: File) => setText(await f.text());
 
   const doImport = async () => {
-    if (!course) return;
+    if (!fitted || !course) return;
     setSaving(true);
     setError(null);
     try {
-      await saveFile(`courses/${course.id}.yaml`, courseToYaml(course));
+      const booksText = booksToYaml(fitted.books);
+      const files = [{ path: `courses/${course.id}.yaml`, content: courseToYaml(course) }];
+      // In one go: saving a file can reload the page, which would cut off a second save.
+      if (booksText !== booksToYaml(store.books)) files.push({ path: 'books.yaml', content: booksText });
+      await saveFiles(files);
+      putBooks(fitted.books);
       putCourse(course);
       onClose();
       location.hash = `#/c/${course.id}`;
@@ -109,6 +126,16 @@ export function ImportDialog({ initialText, onClose }: { initialText: string; on
             ))}
             {errors.length > 8 && <li>…and {errors.length - 8} more</li>}
           </ul>
+        )}
+        {fitted && (fitted.added.length > 0 || fitted.linked > 0) && (
+          <p className="import-books">
+            {fitted.added.length > 0 && (
+              <>
+                New on your Books page: {fitted.added.map((b) => `${b.title}${b.pdf ? ' (free PDF)' : ''}`).join(', ')}.{' '}
+              </>
+            )}
+            {fitted.linked > 0 && `${fitted.linked} task${fitted.linked > 1 ? 's' : ''} linked to a book you have.`}
+          </p>
         )}
         {existing && (
           <p className="import-replace">

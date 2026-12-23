@@ -3,7 +3,8 @@
 //        npm run validate -- <file>  (one course)
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { allBooks, parseBooks } from '../src/books';
+import { bookIssues } from '../src/bookLinks';
+import { parseBooks } from '../src/books';
 import { parseCourse } from '../src/model';
 import { parseSchedule } from '../src/schedule';
 
@@ -18,12 +19,15 @@ const booksFile = join(import.meta.dirname, '..', 'books.yaml');
 const library = existsSync(booksFile) ? parseBooks(readFileSync(booksFile, 'utf8')) : { books: [], issues: [] };
 for (const file of files) {
   const name = basename(file);
-  const { course, issues } = parseCourse(readFileSync(file, 'utf8'), name);
+  const text = readFileSync(file, 'utf8');
+  const { course, issues } = parseCourse(text, name);
   if (course && `${course.id}.yaml` !== name) {
     issues.push({ level: 'error', where: name, message: `file name must be "${course.id}.yaml"` });
   }
-  for (const b of course ? allBooks(library.books, [course]).slice(library.books.length) : [])
-    issues.push({ level: 'warning', where: name, message: `book "${b.id}" isn't in books.yaml; add it with its title` });
+  if (course) {
+    issues.push(...bookIssues(course, library.books, name));
+    if (parseBooks(text).books.length) issues.push({ level: 'warning', where: name, message: 'move its `books` to books.yaml; only "Import course" does that by itself' });
+  }
   const errs = issues.filter((i) => i.level === 'error');
   errors += errs.length;
   const mark = errs.length ? 'FAIL' : 'ok  ';

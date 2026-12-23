@@ -42,7 +42,8 @@ Dock to keep it handy). `npm run dev` still works too.
   chapter, and which chapters no task needs. Drop its PDF on the page and tasks open it at the right
   section, in a reader with the contents, search and that chapter's tasks beside it. Free books have
   a download button. PDFs stay in `books/` on this computer and are never committed, so back them
-  up yourself. In a course's Edit mode, **+ book** under a task links it to a chapter.
+  up yourself. In a course's Edit mode, **+ book** under a task links it to a chapter, and a task like
+  "Read Buttazzo §4.5" links itself while you type.
 - **Progress** (checked tasks) is saved in `progress.json` in this folder, so it's the same in
   every browser. Commit it now and then (`git add progress.json && git commit -m progress`) to
   back it up. The first time you start this version, whatever you'd checked in the browser
@@ -64,7 +65,8 @@ for you, using the same style guide.
    sources, checks the course with the bundled validator and gives you `<id>.yaml`.
 4. In the app's home page click **Import course** (or drop the file onto the page), paste
    the reply or choose the file, then Import. A course with the same id is replaced;
-   progress stays for every node and task id that didn't change.
+   progress stays for every node and task id that didn't change. New books it uses are added to
+   your Books page, with a download button when there's a legal free PDF.
 
 When you add a line to "Lessons learned" in `docs/STYLE_GUIDE.md`, run `npm run skill`
 again and re-upload the zip so the Claude app follows it too.

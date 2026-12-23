@@ -66,6 +66,7 @@ export function BookForm({ book, onClose, onSaved }: { book?: Book; onClose: () 
     title: book?.title ?? '',
     author: book?.author ?? '',
     edition: book?.edition ?? '',
+    aliases: (book?.aliases ?? []).join(', '),
     url: book?.url ?? '',
     pdf: book?.pdf ?? '',
   });
@@ -78,11 +79,13 @@ export function BookForm({ book, onClose, onSaved }: { book?: Book; onClose: () 
   );
   const save = async () => {
     const taken = new Set(allBooks(store.books, validCourses(store)).map((b) => b.id));
+    const aliases = draft.aliases.split(',').map((a) => a.trim()).filter(Boolean);
     const next: Book = {
       id: book?.id ?? makeId(draft.title, taken, 'book'),
       title: draft.title.trim(),
       author: optional(draft.author),
       edition: optional(draft.edition),
+      aliases: aliases.length ? aliases : undefined,
       url: optional(draft.url),
       pdf: optional(draft.pdf),
       pages: book?.pages ?? {},
@@ -108,6 +111,7 @@ export function BookForm({ book, onClose, onSaved }: { book?: Book; onClose: () 
         {field('author', 'Author')}
         {field('edition', 'Edition', '3rd ed.')}
       </div>
+      {field('aliases', 'Also called, to recognise it in tasks', 'CLRS, the algorithms book')}
       {field('url', 'Where to get it', 'https://…')}
       {field('pdf', 'Direct link to a free PDF', 'https://….pdf')}
       {error && <pre className="error-box">{error}</pre>}

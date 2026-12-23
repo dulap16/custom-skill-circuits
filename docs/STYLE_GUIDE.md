@@ -105,6 +105,20 @@ don't count as progress and aren't planned for deadlines.
   write-ups of what went wrong.
 - Mix them. Three book chapters in a row is a reading list, not a circuit.
 
+## Books
+
+- **Known book** (in `books.yaml`): use its id. The numbers follow the edition listed there.
+- **New book**: look it up before using it. Find the exact title, author and edition, and
+  the page about it, and describe it once under `books` (see COURSE_FORMAT).
+- **Check the sections** against the book's own table of contents, for that edition. Give the
+  narrowest ones the task needs: `"7.7"`, not `"7"`. If you can't open a table of contents,
+  give only what you're sure of and tell the owner what to check.
+- **Free PDF**: look on the author's or publisher's own page first, then for a legal open
+  copy (an open-access edition, or a university page where the author put it). Check it's the
+  same edition, then put the direct link in `pdf`. Never link a pirated copy or a random
+  upload. No legal free copy: leave `pdf` out, and the owner adds their own.
+- Without web access, don't guess any of this. Say which books you couldn't look up.
+
 ## Explain tasks
 
 The owner writes the explanation from a blank page in the app, and Claude, as a
@@ -129,8 +143,8 @@ sceptic, questions its weakest step until it holds.
   "Read Buttazzo §4.5", "Break RM on purpose: find two tasks it misses but DM saves".
 - One line, ideally under 80 characters. "Before reading:" problems may run longer,
   since they have to state the problem. No lists of terms in brackets.
-- A task that uses a book also gets `book` and `sections`, so it opens the book there and
-  counts on that book's page.
+- Every task that uses a book gets `book` and `sections`, so it opens the book there and
+  counts on that book's page. See "Books" below.
 - Always give `kind` and an honest `minutes` estimate (reading technical text is
   ~10 pages/hour; videos at 1× length plus pauses). The daily plan is built from
   these numbers, so optimistic estimates make every deadline look easier than it is.
@@ -182,5 +196,7 @@ new zip again.
   light task names and plain whys, like TU Delft's.
 - 2026-12-22: Link to real exercises, videos and articles, and add optional extras
   (interesting reads, more practice, hard problems) for acing the course.
+- 2026-12-23: Whenever a task uses a book, look the book up and link it to the exact
+  sections, so the task opens it there.
 - 2026-12-21: Modules group nodes by umbrella concept, like TU Delft's Skill
   Circuits, never by difficulty (no "Basics / Intermediate / Advanced").

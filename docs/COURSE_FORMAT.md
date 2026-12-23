@@ -98,6 +98,7 @@ books:
     title: Hard Real-Time Computing Systems
     author: Giorgio Buttazzo     # optional
     edition: 3rd ed.             # optional, but section numbers depend on it
+    aliases: [HRTCS]             # optional: other names tasks call it by
     url: https://...             # optional: where to get it
     pdf: https://....pdf         # optional: direct link, only if it's free to download
     pages:                       # optional: PDF page of a section its own contents don't list
@@ -113,6 +114,14 @@ books:
 - The Books page groups the tasks per chapter, so give `book` to every task that uses the
   book, exercises too.
 - An id missing from `books.yaml` works, but shows up under its id until it's added.
+- A course written outside this repo brings its new books along: a top-level `books` list in
+  the course file, with the same fields. "Import course" moves them to `books.yaml` (the
+  course format has no `books` itself). If the book is already there under another id, the
+  tasks get that id. In this repo, write straight to `books.yaml`.
+- The app also recognises a book in a task's text ("Read Buttazzo §4.5") and links it, while
+  typing in Edit mode and on import. It knows titles, authors, names in brackets
+  ("(RM0390)") and `aliases`. A title of one or two words, or an author, only counts next
+  to a chapter or section number, and a task with a `url` only if its text names a chapter.
 
 ## Deadlines and the daily plan
 
@@ -151,6 +160,7 @@ above, so YAML comments in a course file are dropped on the first save from the 
 
 - every `explain` task has `points`, and only those do.
 - every `book` is in `books.yaml`, and `sections` only goes with a `book`.
+- every task whose text names a known book has that `book`, and the sections it names.
 - every task has `kind` and `minutes`; every node has a `why` (1–2 sentences, under 300 chars).
 - node fields other than id, title, type, module, requires, why and tasks are ignored
   and not shown (e.g. `notes`, `summary`): put that content in `why` or a task.

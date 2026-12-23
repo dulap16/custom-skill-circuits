@@ -32,11 +32,15 @@ books:
   - id: dsp-guide
     title: The Scientist and Engineer's Guide to Digital Signal Processing
     author: Steven W. Smith
+    aliases:
+      - DSP guide
     url: https://www.dspguide.com/pdfbook.htm
 
   - id: beej-network
     title: Beej's Guide to Network Programming
     author: Brian "Beej Jorgensen" Hall
+    aliases:
+      - Beej
     url: https://beej.us/guide/bgnet/
     pdf: https://beej.us/guide/bgnet/pdf/bgnet_a4_c_1.pdf
     pages:

@@ -20,7 +20,9 @@ The owner describes what they want to learn: $ARGUMENTS
    ending in a checkpoint or project, plus the optional extras. Show the owner the plan as a compact list
    (module → node titles) only if the course is over ~25 nodes; otherwise write it.
 6. Write `courses/<id>.yaml` following the style guide exactly.
-   Tasks that use a book get `book` and `sections`; add new books to `books.yaml`.
+   Every task that uses a book gets `book` and `sections`. Look up each new book (title,
+   author, edition, table of contents, legal free PDF) and add it to `books.yaml`; see
+   "Books" in the style guide.
 7. Run `npm run validate` and fix all errors and warnings.
 8. Reply with: the number of nodes and modules, the start nodes, total estimated
    hours (required and optional), and anything you were unsure about (e.g. a resource you couldn't verify).

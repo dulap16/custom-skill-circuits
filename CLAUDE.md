@@ -20,6 +20,8 @@ tasks can be optional extras, which never lock or count.
 - `src/model.ts`: parsing, validation, unlock logic, YAML writer (shared with the validator).
 - `src/planner.ts`: turns deadlines + availability + progress into a day-by-day plan.
 - `scripts/devApi.ts`: dev-server endpoint the app uses to save those YAML files.
+- `src/bookLinks.ts`: recognises books in task texts (Edit mode, import, validators) and
+  merges the books an imported course brings.
 - `src/books.ts` (format, section lookup), `src/BooksPage.tsx`, `src/BookPage.tsx`,
   `src/ReaderPage.tsx` + `src/pdf.ts` (pdf.js, loaded only when needed),
   `scripts/booksApi.ts` (stores and downloads PDFs): books.
@@ -49,7 +51,8 @@ tasks can be optional extras, which never lock or count.
 2. If the goal, current level or resources are unclear, ask the owner the short
    questions in the style guide. Otherwise build straight away.
 3. Write `courses/<id>.yaml`.
-   Tasks that use a book get `book` and `sections`; add a new book to `books.yaml`.
+   Every task that uses a book gets `book` and `sections`; look a new book up and add it
+   to `books.yaml` ("Books" in the style guide).
 4. Run `npm run validate` and fix every error. Fix warnings unless there's a
    reason not to.
 5. Never rename an existing node id or task id: that erases the owner's progress

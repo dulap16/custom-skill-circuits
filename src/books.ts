@@ -8,6 +8,8 @@ export interface Book {
   title: string;
   author?: string;
   edition?: string;
+  /** Other names it goes by in tasks, to recognise it: "Beej", "the DSP guide". */
+  aliases?: string[];
   /** Where to get it (publisher or library page). */
   url?: string;
   /** Direct link to a PDF that is free to download. */
@@ -16,24 +18,24 @@ export interface Book {
   pages: Record<string, number>;
 }
 
-/** Parse books.yaml and report problems. Never throws. */
-export function parseBooks(text: string): { books: Book[]; issues: Issue[] } {
+/** Parse books.yaml, or the `books` a course brings along. Never throws. */
+export function parseBooks(text: string, source = 'books.yaml'): { books: Book[]; issues: Issue[] } {
   const issues: Issue[] = [];
   const err = (where: string, message: string) => issues.push({ level: 'error', where, message });
   let raw: any;
   try {
     raw = parseYaml(text);
   } catch (e) {
-    err('books.yaml', `YAML does not parse: ${(e as Error).message}`);
+    err(source, `YAML does not parse: ${(e as Error).message}`);
     return { books: [], issues };
   }
   const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
   const books: Book[] = [];
   const seen = new Set<string>();
-  if (raw?.books !== undefined && raw.books !== null && !Array.isArray(raw.books)) err('books.yaml', 'books must be a list');
+  if (raw?.books !== undefined && raw.books !== null && !Array.isArray(raw.books)) err(source, 'books must be a list');
   for (const [i, b] of (Array.isArray(raw?.books) ? raw.books : []).entries()) {
     const id = str(b?.id) ?? '';
-    const where = `books.yaml "${id || i}"`;
+    const where = `${source} "${id || i}"`;
     if (!ID_RE.test(id)) err(where, `book id "${id}" must be kebab-case`);
     else if (seen.has(id)) err(where, `duplicate book id "${id}"`);
     seen.add(id);
@@ -41,13 +43,18 @@ export function parseBooks(text: string): { books: Book[]; issues: Issue[] } {
     if (!title) err(where, 'book needs a title');
     for (const key of ['url', 'pdf'] as const)
       if (b?.[key] !== undefined && !/^https?:\/\/\S+$/.test(str(b[key]) ?? '')) err(where, `${key} must be a http(s) link`);
+    let aliases: string[] | undefined;
+    if (b?.aliases !== undefined) {
+      if (Array.isArray(b.aliases) && b.aliases.every((a: unknown) => str(a))) aliases = b.aliases.map((a: string) => a.trim());
+      else err(where, 'aliases must be a list of names');
+    }
     const pages: Record<string, number> = {};
     for (const [section, page] of Object.entries(b?.pages ?? {})) {
       if (!SECTION_RE.test(section)) err(where, `"${section}" under pages is not a section number`);
       else if (!Number.isInteger(page) || (page as number) < 1) err(where, `page of section ${section} must be a whole number`);
       else pages[section] = page as number;
     }
-    books.push({ id, title, author: str(b?.author), edition: str(b?.edition), url: str(b?.url), pdf: str(b?.pdf), pages });
+    books.push({ id, title, author: str(b?.author), edition: str(b?.edition), aliases, url: str(b?.url), pdf: str(b?.pdf), pages });
   }
   return { books, issues };
 }

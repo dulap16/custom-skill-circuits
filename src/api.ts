@@ -6,11 +6,15 @@ import { parseProgressJson, type AllProgress } from './storage';
 
 export const canEdit = import.meta.env.DEV;
 
-export async function saveFile(path: string, content: string, opts: { create?: boolean } = {}) {
+export const saveFile = (path: string, content: string, opts: { create?: boolean } = {}) =>
+  saveFiles([{ path, content, create: Boolean(opts.create) }]);
+
+/** Saves all of them, or none if any has errors. */
+export async function saveFiles(files: { path: string; content: string; create?: boolean }[]) {
   const res = await fetch('/api/save', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ path, content, create: Boolean(opts.create) }),
+    body: JSON.stringify({ files }),
   });
   const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; issues?: Issue[] };
   if (!res.ok || !body.ok) {

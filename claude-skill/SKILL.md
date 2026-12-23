@@ -16,9 +16,7 @@ and a node unlocks once every node it `requires` is complete.
 2. Read `references/COURSE_FORMAT.md` for the exact YAML format and rules.
 3. Read `references/example-course.yaml` for tone: how short the task names and whys
    are, what is linked, and what is optional.
-4. `references/books.yaml` lists the books already in the app. When a task uses one, give
-   it that `book` id and `sections`. For any other book, make up a short kebab-case id and
-   use the same one throughout.
+4. Read `references/books.yaml`: the books already in the app, with their ids.
 
 ## Workflow
 
@@ -35,36 +33,49 @@ and a node unlocks once every node it `requires` is complete.
    pages you want to link and check they are what you think. Search again rather than
    settling for a book chapter or a search-results link. If you can't search the web,
    say so before you build, and leave `url` out instead of guessing.
-4. **Plan the graph**: 2–6 modules (umbrella concepts, never difficulty levels),
+4. **Link every book.** Each task that uses a book gets `book` and `sections`, following
+   "Books" in the style guide. A book in `references/books.yaml` keeps its id. For any other
+   book, search for its title, author, edition, table of contents and a legal free PDF, and
+   describe it in a `books` list at the top level of the course file:
+   ```yaml
+   books:
+     - id: ostep                  # kebab-case, what tasks put in `book`
+       title: "Operating Systems: Three Easy Pieces"
+       author: Remzi and Andrea Arpaci-Dusseau
+       url: https://...           # the page about it
+       pdf: https://....pdf       # only a legal free copy you found; else leave it out
+   ```
+   Importing the course adds these books to the app.
+5. **Plan the graph**: 2–6 modules (umbrella concepts, never difficulty levels),
    nodes with only their direct prerequisites,
    ending in a checkpoint or project, plus the optional extras. For more than ~25 nodes, show the plan as a
    compact list first and let them adjust it.
-5. **Write the file** `<course-id>.yaml`, where the course id is kebab-case and
+6. **Write the file** `<course-id>.yaml`, where the course id is kebab-case and
    matches the file name. If the user gave a date ("by March 1"), add a
    `deadlines` entry listing only the target nodes.
-6. **Read it back as the owner.** Cut every why that needs the course to be understood,
+7. **Read it back as the owner.** Cut every why that needs the course to be understood,
    every bracketed list of terms, and every task name longer than it has to be. The
    difficulty belongs in the resources and exercises, not in the wording.
-7. **Validate** when you can run code:
+8. **Validate** when you can run code:
    `node <this skill's folder>/scripts/validate.cjs <course-id>.yaml` (the file
    must be named after the course id). Fix every error and warning, then
    validate again. If you can't run code, check the hard rules in
    COURSE_FORMAT.md by hand.
-8. **Deliver** the course as a downloadable `<course-id>.yaml` file when you can
+9. **Deliver** the course as a downloadable `<course-id>.yaml` file when you can
    create files. Otherwise give the whole course in one ```yaml code block and
    nothing else inside it.
-9. **Close with three lines**: the number of nodes and modules, total estimated
+10. **Close with three lines**: the number of nodes and modules, total estimated
    hours (required and optional separately), and how to add it: *Skill Circuits home page → Import course → drop the
    file in (or paste the text) → Import.* Mention anything you couldn't verify,
-   such as a section number you guessed or a link you couldn't open, and any new book,
-   so they can fill in its title on the Books page and add its PDF.
+   such as a book you couldn't look up or a link you couldn't open, and name any new book
+   without a free PDF, so they can add theirs on its page under Books.
 
 ## Changing an existing course
 
 The owner pastes or attaches the current YAML. Keep every existing node `id`
 and task `id` exactly as they are (their progress is stored under those ids).
 Change titles and text freely, and add new nodes and tasks with new ids. Return
-the whole updated file. Importing it replaces the old version and keeps progress
+the whole updated file, with a `books` list for any new book. Importing it replaces the old version and keeps progress
 for the ids that are unchanged.
 
 ## Style feedback

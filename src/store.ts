@@ -206,6 +206,11 @@ export async function loadPdfs() {
   }
 }
 
+/** After books.yaml was saved together with something else. */
+export function putBooks(books: Book[]) {
+  set({ books });
+}
+
 /** Saves one book to books.yaml, adding it if it's new. */
 export async function saveBook(book: Book) {
   const exists = state.books.some((b) => b.id === book.id);

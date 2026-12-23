@@ -13,11 +13,14 @@ The owner describes what they want to learn: $ARGUMENTS
    it instead of making a new one, keeping every existing id.
 3. If you don't know the goal/deadline, what they already know, or which
    resources they have, ask those (at most three short questions) and stop.
-4. Plan the graph first: modules, then nodes with their direct prerequisites,
-   ending in a checkpoint or project. Show the owner the plan as a compact list
+4. Find the resources first: search the web for explanations, exercises, old exam
+   questions and good stories for each module, and open what you want to link
+   (see "Links" in the style guide).
+5. Plan the graph: modules, then nodes with their direct prerequisites,
+   ending in a checkpoint or project, plus the optional extras. Show the owner the plan as a compact list
    (module → node titles) only if the course is over ~25 nodes; otherwise write it.
-5. Write `courses/<id>.yaml` following the style guide exactly.
+6. Write `courses/<id>.yaml` following the style guide exactly.
    Tasks that use a book get `book` and `sections`; add new books to `books.yaml`.
-6. Run `npm run validate` and fix all errors and warnings.
-7. Reply with: the number of nodes and modules, the start nodes, total estimated
-   hours, and anything you were unsure about (e.g. a resource you couldn't verify).
+7. Run `npm run validate` and fix all errors and warnings.
+8. Reply with: the number of nodes and modules, the start nodes, total estimated
+   hours (required and optional), and anything you were unsure about (e.g. a resource you couldn't verify).

@@ -41,7 +41,7 @@ async function createCourse(existing: Set<string>) {
 function TodayCard() {
   const { plan } = usePlan();
   const day = plan.days[0];
-  const doneMin = day.done.reduce((s, e) => s + e.minutes, 0);
+  const doneMin = day.doneMinutes;
   const total = doneMin + day.planned;
   if (plan.deadlines.length === 0) return null;
   return (
@@ -153,10 +153,11 @@ export function CourseList() {
               </div>
             );
           }
-          const statuses = [...computeStatuses(course, store.progress[course.id] ?? {}).values()];
+          const byNode = computeStatuses(course, store.progress[course.id] ?? {});
+          const statuses = course.nodes.filter((n) => !n.optional).map((n) => byNode.get(n.id)!);
           const done = statuses.filter((s) => s === 'completed').length;
           const ready = statuses.filter((s) => s === 'available' || s === 'in-progress').length;
-          const pct = Math.round((done / course.nodes.length) * 100);
+          const pct = Math.round((done / statuses.length) * 100);
           return (
             <a key={file} className="course-card stagger" style={stagger} href={`#/c/${course.id}`}>
               <h2>{course.title}</h2>
@@ -165,7 +166,7 @@ export function CourseList() {
                 <div style={{ width: `${pct}%` }} />
               </div>
               <div className="muted small">
-                {done}/{course.nodes.length} nodes done · {ready} ready to start
+                {done}/{statuses.length} nodes done · {ready} ready to start
               </div>
             </a>
           );

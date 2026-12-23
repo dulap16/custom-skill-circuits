@@ -26,6 +26,7 @@ import {
   isGroup,
   makeId,
   parseCourse,
+  requiredItems,
   type Course,
   type CourseNode,
   type NodeStatus,
@@ -55,9 +56,10 @@ function CircuitNodeView({ data }: NodeProps<Node<CircuitData>>) {
   const cls = editing ? 'editing' : status;
   return (
     <div
-      className={`circuit-node ${cls} type-${node.type} ${selected ? 'selected' : ''} ${dimmed ? 'dimmed' : ''}`}
+      className={`circuit-node ${cls} type-${node.type} ${selected ? 'selected' : ''} ${dimmed ? 'dimmed' : ''} ${node.optional ? 'optional' : ''}`}
       style={{ borderLeftColor: color }}
     >
+      {node.optional && <span className="cn-optional">Optional</span>}
       <Handle type="target" position={Position.Top} isConnectable={editing} />
       <div className="cn-title">{node.title || '(untitled)'}</div>
       <div className="cn-meta">
@@ -65,7 +67,7 @@ function CircuitNodeView({ data }: NodeProps<Node<CircuitData>>) {
         {!editing && <span>{status === 'locked' ? '🔒' : status === 'completed' ? '✓' : `${done}/${total}`}</span>}
       </div>
       <div className="cn-bar">
-        <div style={{ width: `${editing ? 0 : (done / total) * 100}%` }} />
+        <div style={{ width: `${editing ? 0 : (total ? done / total : 0) * 100}%` }} />
       </div>
       <Handle type="source" position={Position.Bottom} isConnectable={editing} />
     </div>
@@ -283,7 +285,8 @@ export function CourseView({ course, selectedId }: { course: Course; selectedId:
     return {
       module: m,
       members,
-      done: members.filter((n) => statuses.get(n.id) === 'completed').length,
+      done: members.filter((n) => !n.optional && statuses.get(n.id) === 'completed').length,
+      total: members.filter((n) => editing || !n.optional).length, // optional nodes don't count as progress
       color: moduleColor.get(m.id)!,
     };
   });
@@ -309,7 +312,7 @@ export function CourseView({ course, selectedId }: { course: Course; selectedId:
         title: st.module.title,
         color: st.color,
         done: st.done,
-        total: st.members.length,
+        total: st.total,
         dimmed: !editing && scope !== null && !st.members.some((n) => scope.has(n.id)),
         active: activeModule?.module.id === b.id,
         editing,
@@ -327,8 +330,8 @@ export function CourseView({ course, selectedId }: { course: Course; selectedId:
         node: n,
         status: statuses.get(n.id)!,
         color: (n.module && moduleColor.get(n.module)) || '#555',
-        done: n.tasks.filter((item) => itemDone(n, item, progress)).length,
-        total: n.tasks.length,
+        done: requiredItems(n).filter((item) => itemDone(n, item, progress)).length,
+        total: requiredItems(n).length,
         selected: n.id === selectedId,
         dimmed: !editing && scope !== null && !scope.has(n.id),
         planned: !editing && planned ? fmtDay(planned.first) : undefined,
@@ -349,6 +352,7 @@ export function CourseView({ course, selectedId }: { course: Course; selectedId:
       ? [...focused.scope]
       : null;
 
+  const byId = new Map(shown.nodes.map((n) => [n.id, n]));
   const edges: Edge[] = shown.nodes.flatMap((n) =>
     n.requires.map((r) => {
       const lit = !editing && statuses.get(r) === 'completed';
@@ -360,7 +364,7 @@ export function CourseView({ course, selectedId }: { course: Course; selectedId:
         target: n.id,
         selected: selectedEdges.has(id),
         animated: lit && statuses.get(n.id) !== 'completed' && !dimmed,
-        className: `${lit ? 'edge-lit' : 'edge-dim'} ${dimmed ? 'edge-hidden' : ''}`,
+        className: `${byId.get(r)?.optional || n.optional ? 'edge-optional' : ''} ${lit ? 'edge-lit' : 'edge-dim'} ${dimmed ? 'edge-hidden' : ''}`,
         markerEnd: { type: MarkerType.ArrowClosed, color: lit ? '#3ecf8e' : '#4a5063' },
       };
     }),
@@ -433,7 +437,8 @@ export function CourseView({ course, selectedId }: { course: Course; selectedId:
     location.hash = `#/c/${course.id}/${n.id}`;
   };
 
-  const doneCount = [...statuses.values()].filter((s) => s === 'completed').length;
+  const mainNodes = shown.nodes.filter((n) => !n.optional);
+  const doneCount = mainNodes.filter((n) => statuses.get(n.id) === 'completed').length;
   const selected = shown.nodes.find((n) => n.id === selectedId) ?? null;
 
   let panel: React.ReactNode = null;
@@ -530,7 +535,7 @@ export function CourseView({ course, selectedId }: { course: Course; selectedId:
           ) : (
             <>
               <div className="muted small">
-                {doneCount}/{shown.nodes.length} done
+                {doneCount}/{mainNodes.length} done
               </div>
               <button
                 onClick={() => {
@@ -557,14 +562,14 @@ export function CourseView({ course, selectedId }: { course: Course; selectedId:
           {moduleStats
             .filter((m) => m.members.length || editing)
             .map((m, i) => {
-              const total = m.members.length;
+              const total = m.total;
               const complete = !editing && total > 0 && m.done === total;
               return (
                 <button
                   key={m.module.id}
                   className={`module-chip stagger ${activeModule?.module.id === m.module.id ? 'active' : ''} ${complete ? 'complete' : ''}`}
                   style={{ '--mc': m.color, '--i': i } as React.CSSProperties}
-                  disabled={!total}
+                  disabled={!m.members.length}
                   title={activeModule?.module.id === m.module.id ? 'Show the whole course' : `Zoom to ${m.module.title}`}
                   onClick={() => toggleModule(m.module.id)}
                 >

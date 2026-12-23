@@ -27,15 +27,15 @@ modules:
 deadlines:
   - id: kernel-core-done
     title: Kernel core running
-    date: 2027-01-06
+    date: 2027-01-13
     nodes: [checkpoint-kernel-core]
   - id: kernel-api-done
     title: Kernel API complete
-    date: 2027-01-12
+    date: 2027-01-18
     nodes: [checkpoint-kernel-api]
   - id: synth-playable
     title: Synth playable on the kernel
-    date: 2027-01-24
+    date: 2027-01-25
     nodes: [input-controls]
   - id: report-submitted
     title: Report submitted
@@ -142,6 +142,8 @@ nodes:
         text: "Read how to turn on a GPIO port and drive a pin (RM0390: RCC AHB1ENR, GPIO MODER/ODR/BSRR)"
         kind: read
         minutes: 40
+        book: rm0390
+        sections: ["7.3", "7.4", "6.3.10"]
       - id: build
         text: Blink LD2 on PA5 using only your own register definitions (no HAL, no CMSIS)
         kind: build
@@ -162,6 +164,8 @@ nodes:
         text: Read how the chip's clocks are generated and divided (RM0390 RCC clock tree, FLASH_ACR LATENCY)
         kind: read
         minutes: 50
+        book: rm0390
+        sections: ["6.2", "3.4"]
       - id: build
         text: Switch the CPU to 180 MHz and check the blink got faster (HSE bypass 8 MHz, PLL, over-drive, 5 wait states)
         kind: build
@@ -182,6 +186,8 @@ nodes:
         text: "Read how the serial port sends bytes (RM0390 USART: BRR, data register, TXE flag)"
         kind: read
         minutes: 40
+        book: rm0390
+        sections: ["25.4", "25.6"]
       - id: build
         text: Get printf working at 115200 baud (USART2 putc, hook _write for newlib-nano)
         kind: build
@@ -752,6 +758,8 @@ nodes:
         text: "Read how DMA copies data on its own and signals halfway (RM0390 DMA: circular mode, HT/TC flags)"
         kind: read
         minutes: 50
+        book: rm0390
+        sections: ["9.3", "9.4"]
       - id: check
         text: Draw the ping-pong timeline and compute the deadline for 128 samples at 48 kHz
         kind: reflect
@@ -808,6 +816,8 @@ nodes:
         text: Read how to read a knob and a button (RM0390 ADC single conversion, GPIO pull-ups)
         kind: read
         minutes: 40
+        book: rm0390
+        sections: ["13.3.5", "7.4.4"]
       - id: keys
         text: Write a key task that checks buttons every 5 ms, ignores bounce, and sends notes to the queue
         kind: build

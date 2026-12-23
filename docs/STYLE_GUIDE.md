@@ -7,12 +7,19 @@ section at the bottom is the owner's own feedback and overrides anything above i
 
 ## The feel
 
-- **Direct.** Tasks are instructions, not descriptions. "Read §4.3 of Buttazzo",
-  not "It may be useful to look into rate monotonic scheduling".
-- **Concrete.** Every task names a specific resource and a specific slice of it:
-  chapter/section, video and timestamps, exercise numbers, a URL. If you can't name
-  the exact source, say what to search for and where ("Find and read the 2-page
-  summary of X on Wikipedia"), never "learn about X".
+- **Light.** The circuit is a friendly map, not the textbook. The depth lives in what
+  it links to: the readings, exercises and explain tasks stay as technical as the
+  subject needs, but the titles, whys and task lines are short and plain. A real one
+  from TU Delft: "Closest Pair of Points: Read 5.4 · The closest pair (quiz) ·
+  Snuggle in tight (exercise)".
+- **Linked.** One click takes you to the thing itself: the video, the PDF, the
+  exercise. In the TU Delft circuit we looked at, every task has a link except
+  "Read 5.4" from the course book.
+- **Concrete.** Every task leads to one specific thing. With a link, the link does
+  that job and the text can be playful. Without one, the text must name the exact
+  source: "Read Buttazzo §4.3". Never "learn about X".
+- **More if you want it.** Optional stories, extra practice and hard problems for
+  whoever wants to ace the course, clearly marked and never in the way.
 - **Small.** A node is one idea or one practice block: 30–120 minutes in total.
   If it takes longer, split it into a chain.
 - **Checkable.** You must be able to tell, honestly, whether a task is done.
@@ -30,11 +37,12 @@ section at the bottom is the owner's own feedback and overrides anything above i
 
 - **Title**: the concept or skill as a short noun phrase. "Priority inversion",
   "Response-time analysis", "Exercises: fixed-priority scheduling". No
-  "Introduction to", no question marks, under 48 characters.
-- **Why**: 1–2 sentences on why this node is worth doing: where the idea shows
-  up, what it lets you do, or what goes wrong without it. Concrete, not "this is
-  an important concept". This and the tasks are all the node page shows, so a
-  must-know pitfall goes here too.
+  "Introduction to", no question marks (optional nodes may be playful), under 48 characters.
+- **Why**: 1–2 short sentences you could say to a friend who hasn't taken the course:
+  where the idea shows up, or what goes wrong without it. No formulas, symbols,
+  register names, "Under the hood:" lists or ratings. "A harmless-looking lock kept
+  rebooting a spacecraft on Mars. This is that bug.", not "Unbounded blocking under
+  fixed-priority scheduling; see PIP/PCP".
 - **Type**:
   - `concept`: take in one idea (try a problem, read/watch, then check or explain it).
   - `exercise`: hands-on problems that use the preceding concepts.
@@ -63,6 +71,40 @@ section at the bottom is the owner's own feedback and overrides anything above i
   against §2.1"). That covers vocabulary, notation, comparisons, and variations on an
   idea that already has an explain task.
 
+## Optional extras
+
+Put `optional: true` on a node, a task or a whole `anyOf`. Extras never lock anything,
+don't count as progress and aren't planned for deadlines.
+
+- **What**: a good story or article behind the idea, a talk, where it's used in the
+  real world, extra exercises, old exam questions, one properly hard problem, a small
+  build.
+- **How many**: something optional in about every second or third concept node, plus
+  1–3 optional nodes per course. One or two per node; a pile of extras is noise.
+- **Optional task** for one thing that belongs to a node. **Optional node** for a side
+  story ("Side story: Apollo 11's 1202 alarm"), a block of extra practice ("Some more
+  practice?"), a recap of something you may already know ("Recap: recursion"), or a
+  challenge.
+- **Placement**: a recap goes before the node it helps (that node may `require` it; an
+  optional node draws the arrow without locking). Everything else hangs off the side.
+- Nothing needed later may be optional. If a later node relies on it, it's required.
+
+## Links
+
+- **Look first, then plan.** Search for resources before writing the nodes, and open
+  each page to check it's the right thing. A great exercise set can shape a node.
+- At least half of the things to read or watch have a `url`, and so does practice
+  wherever good exercises exist online. Every module links to at least one set of
+  exercises or old exam questions, with solutions if you can find them.
+- **Link the thing itself**: the video, the PDF, the exercise page. Never a search
+  results page (`youtube.com/results?...`) or a site's home page.
+- Never invent or guess a URL. Only use one you opened or that came up in a search. If
+  you can't find it, leave `url` out and name the exact source.
+- Sources that tend to be good: university course pages (slides, exercises, old exams),
+  official docs, the original paper, well-known lecture series, engineers' own
+  write-ups of what went wrong.
+- Mix them. Three book chapters in a row is a reading list, not a circuit.
+
 ## Explain tasks
 
 The owner writes the explanation from a blank page in the app, and Claude, as a
@@ -79,17 +121,22 @@ sceptic, questions its weakest step until it holds.
 
 ## Task rules
 
-- Starts with a verb (or "Before reading:" and then a verb): Read, Watch, Solve, Implement, Write, Explain, Draw, Compare.
-- One line. Put the exact reference in the text; put the link in `url`.
+- **With a link**: a short, inviting name, about 3–10 words. "What really happened on
+  Mars?", "Old exam problems from Chalmers". The icon already says whether it's a
+  video, a read or an exercise. A little humour is welcome, but you should still be
+  able to guess what's behind it.
+- **Without a link**: start with a verb and name the source or the exact thing to do.
+  "Read Buttazzo §4.5", "Break RM on purpose: find two tasks it misses but DM saves".
+- One line, ideally under 80 characters. "Before reading:" problems may run longer,
+  since they have to state the problem. No lists of terms in brackets.
 - A task that uses a book also gets `book` and `sections`, so it opens the book there and
-  counts on that book's page. Still name the book and section in the text.
+  counts on that book's page.
 - Always give `kind` and an honest `minutes` estimate (reading technical text is
   ~10 pages/hour; videos at 1× length plus pauses). The daily plan is built from
   these numbers, so optimistic estimates make every deadline look easier than it is.
 - Prefer resources the owner already has (course books, lecture recordings) and
   free, stable ones (official docs, classic papers, well-known lecture series).
-  Never invent a URL. If you're not sure a link exists, leave `url` out and make the
-  text precise enough to find it.
+  See "Links" above.
 
 ## Graph rules
 
@@ -131,5 +178,9 @@ new zip again.
   Concept nodes open with a problem before the reading.
 - 2026-12-22: `explain` tasks only for the important theoretical concepts, not every
   node; they add up to a lot of time.
+- 2026-12-22: The circuit itself isn't technical; the resources behind it are. Short,
+  light task names and plain whys, like TU Delft's.
+- 2026-12-22: Link to real exercises, videos and articles, and add optional extras
+  (interesting reads, more practice, hard problems) for acing the course.
 - 2026-12-21: Modules group nodes by umbrella concept, like TU Delft's Skill
   Circuits, never by difficulty (no "Basics / Intermediate / Advanced").

@@ -20,12 +20,15 @@ export interface Task {
   sections?: string[];
   /** Explain tasks: what a full explanation covers. For the sceptic; shown once it's done. */
   points?: string[];
+  /** Extra: shown, but never needed to finish the node. In a choice, set it on the group. */
+  optional?: boolean;
 }
 
 /** Satisfied when ANY one of its options is checked. */
 export interface AnyOfGroup {
   label?: string;
   anyOf: Task[];
+  optional?: boolean;
 }
 
 export type TaskItem = Task | AnyOfGroup;
@@ -39,6 +42,8 @@ export interface CourseNode {
   module?: string;
   requires: string[];
   tasks: TaskItem[];
+  /** Extra: never locks other nodes, and isn't counted in progress or planned for a deadline. */
+  optional?: boolean;
 }
 
 export interface Module {
@@ -71,6 +76,28 @@ export const isGroup = (item: TaskItem): item is AnyOfGroup => 'anyOf' in item;
 export const allTasks = (node: CourseNode): Task[] =>
   node.tasks.flatMap((item) => (isGroup(item) ? item.anyOf : [item]));
 
+/** The items that must be done to finish the node. */
+export const requiredItems = (node: CourseNode): TaskItem[] => node.tasks.filter((item) => !item.optional);
+
+/**
+ * The nodes that really lock `node`. An optional prerequisite draws an arrow but never
+ * locks; whatever it needs itself still does.
+ */
+export function blockers(node: CourseNode, byId: Map<string, CourseNode>): string[] {
+  const out = new Set<string>();
+  const seen = new Set<string>();
+  const stack = [...node.requires];
+  while (stack.length) {
+    const id = stack.pop()!;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const r = byId.get(id);
+    if (r?.optional) stack.push(...r.requires);
+    else out.add(id);
+  }
+  return [...out];
+}
+
 // ---------------------------------------------------------------- parsing
 
 export interface Issue {
@@ -83,7 +110,8 @@ export const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 /** A chapter or section number in a book: 4, 4.3, 2.1.3, A, A.2 */
 export const SECTION_RE = /^(\d+|[A-Z])(\.\d+)*$/;
-const NODE_KEYS = new Set(['id', 'title', 'type', 'module', 'requires', 'why', 'tasks']);
+const NODE_KEYS = new Set(['id', 'title', 'type', 'module', 'requires', 'why', 'tasks', 'optional']);
+const SEARCH_URL_RE = /youtube\.com\/results|google\.[a-z.]+\/search|bing\.com\/search|duckduckgo\.com\/\?/i;
 
 /** Parse YAML text into a Course and report problems. Never throws. */
 export function parseCourse(text: string, source = 'course'): { course: Course | null; issues: Issue[] } {
@@ -125,6 +153,11 @@ export function parseCourse(text: string, source = 'course'): { course: Course |
   }
   const moduleIds = new Set(course.modules.map((m) => m.id));
 
+  const parseOptional = (v: unknown, where: string): true | undefined => {
+    if (v !== undefined && typeof v !== 'boolean') err(where, 'optional must be true or false');
+    return v === true ? true : undefined;
+  };
+
   const parseTask = (t: any, where: string, seen: Set<string>): Task | null => {
     if (!t || typeof t !== 'object') {
       err(where, 'task must be a mapping with id and text');
@@ -144,6 +177,9 @@ export function parseCourse(text: string, source = 'course'): { course: Course |
       else err(where, 'minutes must be a positive number');
     } else warn(where, `task "${task.id}" has no minutes estimate`);
     if (t.url !== undefined) task.url = str(t.url);
+    if (task.url && !/^https?:\/\//i.test(task.url)) warn(where, `task "${task.id}" url should start with https://`);
+    if (task.url && SEARCH_URL_RE.test(task.url)) warn(where, `task "${task.id}" links to a search page; link the video or page itself`);
+    task.optional = parseOptional(t.optional, where);
     if (t.book !== undefined) {
       task.book = str(t.book) ?? '';
       if (!ID_RE.test(task.book)) err(where, `book "${t.book}" must be a book id (kebab-case, see books.yaml)`);
@@ -183,6 +219,7 @@ export function parseCourse(text: string, source = 'course'): { course: Course |
       module: str(n?.module),
       requires: Array.isArray(n?.requires) ? n.requires.map(String) : [],
       tasks: [],
+      optional: parseOptional(n?.optional, where),
     };
     if (!ID_RE.test(node.id)) err(where, `node id "${node.id}" must be kebab-case`);
     else if (nodeIds.has(node.id)) err(where, `duplicate node id "${node.id}"`);
@@ -207,13 +244,15 @@ export function parseCourse(text: string, source = 'course'): { course: Course |
         const opts = Array.isArray(item.anyOf) ? item.anyOf : [];
         if (opts.length < 2) err(tw, 'anyOf needs at least two options');
         const parsed = opts.map((o: any, k: number) => parseTask(o, `${tw}.anyOf[${k}]`, seen)).filter(Boolean) as Task[];
-        node.tasks.push({ label: str(item.label), anyOf: parsed });
+        if (parsed.some((o) => o.optional)) err(tw, 'put optional on the whole anyOf, not on one of its options');
+        node.tasks.push({ label: str(item.label), anyOf: parsed, optional: parseOptional(item.optional, tw) });
       } else {
         const t = parseTask(item, tw, seen);
         if (t) node.tasks.push(t);
       }
     }
     if (node.tasks.length === 0) err(where, 'node has no tasks');
+    else if (requiredItems(node).length === 0) err(where, 'every task is optional; make the node optional instead');
     if (node.tasks.length > 7) warn(where, `node has ${node.tasks.length} tasks; consider splitting it`);
     course.nodes.push(node);
   }
@@ -224,6 +263,17 @@ export function parseCourse(text: string, source = 'course'): { course: Course |
       if (r === node.id) err(`${source} node "${node.id}"`, 'node requires itself');
     }
   }
+
+  if (course.nodes.length > 0 && course.nodes.every((n) => n.optional)) err(source, 'every node is optional');
+
+  // A choice counts as linked when any of its options is.
+  const sources = course.nodes
+    .flatMap((n) => n.tasks)
+    .map((item) => (isGroup(item) ? item.anyOf : [item]).filter((t) => t.kind === 'read' || t.kind === 'watch'))
+    .filter((ts) => ts.length > 0);
+  const linked = sources.filter((ts) => ts.some((t) => t.url)).length;
+  if (sources.length >= 4 && linked < sources.length / 2)
+    warn(source, `only ${linked} of ${sources.length} things to read or watch have a link; aim for at least half`);
 
   const deadlineIds = new Set<string>();
   for (const [i, d] of (Array.isArray(raw.deadlines) ? raw.deadlines : []).entries()) {
@@ -294,25 +344,26 @@ export function itemDone(node: CourseNode, item: TaskItem, progress: Progress): 
 }
 
 export function nodeComplete(node: CourseNode, progress: Progress): boolean {
-  return node.tasks.every((item) => itemDone(node, item, progress));
+  return requiredItems(node).every((item) => itemDone(node, item, progress));
 }
 
 export function computeStatuses(course: Course, progress: Progress): Map<string, NodeStatus> {
   const done = new Map(course.nodes.map((n) => [n.id, nodeComplete(n, progress)]));
+  const byId = new Map(course.nodes.map((n) => [n.id, n]));
   const out = new Map<string, NodeStatus>();
   for (const n of course.nodes) {
     if (done.get(n.id)) out.set(n.id, 'completed');
-    else if (!n.requires.every((r) => done.get(r))) out.set(n.id, 'locked');
+    else if (!blockers(n, byId).every((r) => done.get(r))) out.set(n.id, 'locked');
     else if (allTasks(n).some((t) => progress[taskKey(n.id, t.id)])) out.set(n.id, 'in-progress');
     else out.set(n.id, 'available');
   }
   return out;
 }
 
-/** Minutes left on the cheapest path through the node's remaining items. */
+/** Minutes left on the cheapest path through the node's remaining required items. */
 export function minutesRemaining(node: CourseNode, progress: Progress): number {
   let sum = 0;
-  for (const item of node.tasks) {
+  for (const item of requiredItems(node)) {
     if (itemDone(node, item, progress)) continue;
     if (isGroup(item)) sum += Math.min(...item.anyOf.map((t) => t.minutes ?? 0));
     else sum += item.minutes ?? 0;
@@ -329,7 +380,7 @@ const clean = <T extends object>(o: T): Partial<T> =>
 
 /** Serialize a course back to YAML in the canonical layout (used by edit mode). */
 export function courseToYaml(course: Course): string {
-  const task = (t: Task) => clean({ id: t.id, text: t.text, kind: t.kind, minutes: t.minutes, url: t.url, book: t.book, sections: t.sections, points: t.points });
+  const task = (t: Task) => clean({ id: t.id, text: t.text, kind: t.kind, minutes: t.minutes, url: t.url, book: t.book, sections: t.sections, optional: t.optional || undefined, points: t.points });
   const doc = new Document(
     clean({
       id: course.id,
@@ -345,8 +396,9 @@ export function courseToYaml(course: Course): string {
           type: n.type === 'concept' ? undefined : n.type,
           module: n.module,
           requires: n.requires,
+          optional: n.optional || undefined,
           why: n.why,
-          tasks: n.tasks.map((i) => (isGroup(i) ? clean({ label: i.label, anyOf: i.anyOf.map(task) }) : task(i))),
+          tasks: n.tasks.map((i) => (isGroup(i) ? clean({ label: i.label, optional: i.optional || undefined, anyOf: i.anyOf.map(task) }) : task(i))),
         }),
       ),
     }),

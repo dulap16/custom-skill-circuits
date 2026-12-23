@@ -163,7 +163,7 @@ export function PlanPage() {
                 <div className="agenda-date">
                   <strong>{d.date === start ? 'Today' : fmtDay(d.date)}</strong>
                   <span className="muted small">
-                    {d.budget === 0 ? 'day off' : `${fmtMinutes(d.planned + d.done.reduce((s, e) => s + e.minutes, 0))} / ${fmtMinutes(d.budget)}`}
+                    {d.budget === 0 ? 'day off' : `${fmtMinutes(d.planned + d.doneMinutes)} / ${fmtMinutes(d.budget)}`}
                   </span>
                 </div>
                 <DayAgenda day={d} />
@@ -217,7 +217,7 @@ function Calendar({
   for (let d = new Date(fromDate(start).getFullYear(), fromDate(start).getMonth(), 1); toDate(d) <= end && months.length < 6; d.setMonth(d.getMonth() + 1))
     months.push(new Date(d));
 
-  const planned = new Map(plan.days.map((d) => [d.date, d.planned + d.done.reduce((s, e) => s + e.minutes, 0)]));
+  const planned = new Map(plan.days.map((d) => [d.date, d.planned + d.doneMinutes]));
   const deadlinesOn = new Map<string, string[]>();
   for (const s of plan.deadlines) deadlinesOn.set(s.deadline.date, [...(deadlinesOn.get(s.deadline.date) ?? []), s.deadline.title]);
 

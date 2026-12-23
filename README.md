@@ -22,6 +22,8 @@ Dock to keep it handy). `npm run dev` still works too.
   page; write it from memory, click **Challenge me**, and Claude questions the weakest step until it
   holds. It uses the Claude Code on this computer (you need to be logged in, and it counts towards
   your usage). Explanations are saved in `explanations/`; commit them along with `progress.json`.
+- **Optional extras**: side stories, more practice and hard problems, tagged "Optional" in the graph
+  or listed under "Going further" in a node. They never lock anything, count as progress or get planned.
 - **Edit mode**: on a course page click Edit to change nodes, tasks and "do one of these" choices,
   drag between the dots to add a prerequisite, click an arrow and press Delete to remove one. Save
   writes the YAML file. Needs `npm run dev`.
@@ -33,7 +35,7 @@ Dock to keep it handy). `npm run dev` still works too.
   graph) to zoom to it, click again to see everything.
 - **Deadlines**: on a course page click Deadlines, pick the nodes and a date. Focus dims everything
   outside that deadline; each node shows the day it's planned for.
-- **Plan** (home page → Plan): all deadlines with on-track/late status, what to do each day, a calendar
+- **Plan** (home page → Plan): all deadlines with when you'd finish at your current hours, what to do each day, a calendar
   (click a day to change your time or take it off) and your weekly study time (`schedule.yaml`).
   The home page shows today's tasks.
 - **Books** (home page → Books): every book your courses use. Open one to see its tasks chapter by

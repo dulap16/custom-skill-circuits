@@ -36,7 +36,7 @@ export function BookTasks({ tasks, chapter }: { tasks: BookTask[]; chapter: stri
         const s = task.sections?.length === 1 ? task.sections[0] : null;
         const where = s && s !== chapter && !task.text.includes(s) && sectionLabel(s);
         return (
-          <div key={`${course.id}/${node.id}/${task.id}`} className={`agenda-item ${other ? 'optional' : ''}`}>
+          <div key={`${course.id}/${node.id}/${task.id}`} className={`agenda-item ${other ? 'not-needed' : ''}`}>
             {!(prev?.course === course && prev.node === node) && (
               <a className="agenda-node" href={`#/c/${course.id}/${node.id}`}>
                 {course.title} · {node.title}
@@ -48,7 +48,7 @@ export function BookTasks({ tasks, chapter }: { tasks: BookTask[]; chapter: stri
               task={task}
               progress={p}
               disabled={statuses.get(course.id)?.get(node.id) === 'locked'}
-              suffix={[where, group && (other ? 'done another way' : 'one of several options')].filter(Boolean).join(' · ') || undefined}
+              suffix={[where, (node.optional || task.optional || group?.optional) && 'optional', group && (other ? 'done another way' : 'one of several options')].filter(Boolean).join(' · ') || undefined}
             />
           </div>
         );

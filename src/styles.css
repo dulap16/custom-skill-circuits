@@ -200,6 +200,13 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--b
 .circuit-node.completed .cn-meta span:last-child { color: var(--green); font-weight: 700; }
 .circuit-node.type-checkpoint { border-style: dashed; border-left-style: solid; }
 .circuit-node.type-project .cn-type { color: var(--amber); }
+.circuit-node.optional { background: var(--panel); }
+.circuit-node.optional.completed { background: #13241c; }
+.circuit-node.optional.available, .circuit-node.optional.in-progress { animation: none; box-shadow: none; }
+.cn-optional {
+  position: absolute; top: -9px; right: 10px; padding: 1px 8px; border-radius: 99px; font-size: 10px; font-weight: 600;
+  background: var(--card-hover); border: 1px solid var(--border-strong); color: var(--soft);
+}
 .circuit-node.selected { outline-color: rgba(255, 255, 255, 0.85); outline-offset: 3px; }
 .circuit-node.dimmed { opacity: 0.1; filter: grayscale(0.7); animation: none; }
 /* a ring ripples out when a node unlocks or completes */
@@ -217,6 +224,7 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--b
 .react-flow__edge.edge-dim path { stroke: #343c4f; }
 .react-flow__edge.edge-lit path { stroke: var(--green); stroke-width: 2; filter: drop-shadow(0 0 3px rgba(62, 207, 142, 0.45)); }
 .react-flow__edge.animated path { animation-duration: 1.4s; }
+.react-flow__edge.edge-optional path { stroke-dasharray: 5 5; }
 .react-flow__edge.edge-hidden { opacity: 0.06; }
 
 /* ============================================================ side panel */
@@ -247,6 +255,7 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--b
 .status-pill.in-progress { background: rgba(246, 201, 69, 0.14); color: var(--amber); }
 .status-pill.completed { background: rgba(62, 207, 142, 0.14); color: var(--green); animation: pop 0.45s var(--spring); }
 .plan-pill { background: var(--card); color: var(--muted); font-weight: 500; }
+.optional-pill { display: inline-block; font-size: 11px; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--border-strong); color: var(--soft); font-weight: 500; }
 
 /* ============================================================ tasks + checkboxes */
 .tasks { display: flex; flex-direction: column; gap: 6px; }
@@ -297,7 +306,8 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--b
 }
 .deadline-card.focused { border-color: rgba(106, 169, 255, 0.7); box-shadow: 0 0 0 3px rgba(106, 169, 255, 0.1); }
 .deadline-head { display: flex; justify-content: space-between; gap: 8px; }
-.deadline-state { font-size: 12px; margin: 6px 0 12px; }
+.deadline-state { font-size: 12px; line-height: 1.5; margin: 6px 0 12px; }
+.deadline-state .ds-line::first-letter { text-transform: uppercase; }
 .deadline-state.late, .deadline-row.late .dl-state { color: var(--orange); }
 .deadline-state.on-track, .deadline-state.done, .deadline-row.on-track .dl-state, .deadline-row.done .dl-state { color: var(--green); }
 .deadline-state.unplanned, .deadline-row.unplanned .dl-state { color: var(--muted); }
@@ -325,6 +335,8 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--b
 .edit-panel textarea { resize: vertical; line-height: 1.45; }
 .field { display: flex; flex-direction: column; gap: 5px; margin-top: 14px; }
 .field > span { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.check-field { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 13px; cursor: pointer; }
+.check-field input { accent-color: var(--blue); width: 15px; height: 15px; padding: 0; margin: 0; flex: none; }
 .field-row { display: flex; gap: 10px; }
 .field-row .field { flex: 1; min-width: 0; }
 .edit-tasks { display: flex; flex-direction: column; }
@@ -369,6 +381,7 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--b
 }
 .link-chip:hover { background: rgba(106, 169, 255, 0.1); }
 .link-chip.add { color: var(--muted); }
+.link-chip.optional-on { color: var(--soft); background: rgba(255, 255, 255, 0.08); }
 .edit-panel .edit-task input.url { font-size: 12px; padding: 4px 8px; animation: slide-down 0.2s var(--ease); }
 .edit-task-meta button.icon { padding: 2px 6px; font-size: 12px; }
 
@@ -596,7 +609,7 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--b
 .book-chapter-head > span { white-space: nowrap; }
 .book-chapter .bar { height: 3px; }
 .book-tasks { display: flex; flex-direction: column; gap: 6px; }
-.book-tasks .optional .task { opacity: 0.5; }
+.book-tasks .not-needed .task { opacity: 0.5; }
 .book-unused { margin-top: 44px; }
 .book-unused ul { list-style: none; margin: 12px 0 0; padding: 0; columns: 2 320px; font-size: 13.5px; line-height: 1.9; }
 .book-unused a { color: var(--muted); }

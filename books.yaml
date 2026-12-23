@@ -39,3 +39,7 @@ books:
     author: Brian "Beej Jorgensen" Hall
     url: https://beej.us/guide/bgnet/
     pdf: https://beej.us/guide/bgnet/pdf/bgnet_a4_c_1.pdf
+    pages:
+      "2": 9
+      "5": 22
+      "6": 35

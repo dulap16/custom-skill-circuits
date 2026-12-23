@@ -1,6 +1,6 @@
 id: ticktone-rtos
 title: "TickTone: RTOS + synth from scratch"
-description: "Build your own RTOS on an STM32 and a playable synth on top. Tags: P = project importance, D = depth/career value (1-4)."
+description: Build your own operating system on a small chip, and play music on it.
 goal: Explain and rebuild every layer of TickTone, from power-on to a glitch-free note, and prove its timing with measurements.
 modules:
   - id: foundations
@@ -49,51 +49,52 @@ nodes:
   - id: cortex-m-programmers-model
     title: Meet the CPU you're programming
     module: foundations
-    why: "P4 · D4 — Everything later is you telling this CPU what to do, so learn just enough of its layout to read kernel code. Under the hood: R0–R15, Thread/Handler mode, MSP vs PSP, and which registers a function must preserve."
+    why: Everything you'll build comes down to telling this one chip what to do. Get to know it just well enough to follow along.
     tasks:
       - id: before
         text: "Before reading: a function is halfway through a sum when it calls another one. Where can its half-finished values go so they survive?"
         kind: exercise
         minutes: 5
       - id: samek
-        text: "Watch how C functions use registers and the stack (Samek #8 call stack, #9 AAPCS)"
+        text: How functions use the stack (Samek, lessons 8 and 9)
         kind: watch
         minutes: 50
-        url: https://www.state-machine.com/video-course
+        url: https://www.youtube.com/watch?v=Ju4KivZIL1g&list=PLPW8O6W-1chwyTzI3BHwBLbGQoPFxPAPM
       - id: pm0214
-        text: Skim the CPU's registers, modes and two stack pointers (PM0214 §2.1 'Programmers model')
+        text: Skim the chip's registers, modes and two stacks (PM0214 §2.1)
         kind: read
         minutes: 40
+        url: https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf
       - id: godbolt
-        text: Compile two small C functions on godbolt and explain each instruction (ARM GCC, -mcpu=cortex-m4 -mthumb -O1)
+        text: Turn two small C functions into assembly for your chip (-mcpu=cortex-m4 -mthumb) and explain each line
         kind: exercise
         minutes: 30
         url: https://godbolt.org
       - id: check
-        text: Without notes, sketch the registers and say which ones a function must restore (R4–R11)
+        text: From memory, sketch the registers and mark the ones a function has to give back unchanged
         kind: reflect
         minutes: 10
 
   - id: toolchain-setup
     title: Build and flash without an IDE
     module: foundations
-    why: "P4 · D2 — You'll see every step from your C file to the bytes on the chip, so nothing in the build is magic. Under the hood: arm-none-eabi-gcc, a Makefile, OpenOCD and GDB."
+    why: Do every step from your C file to the chip yourself, once, and nothing about the build is magic any more.
     tasks:
       - id: before
         text: "Before reading: list every step you think happens between main.c and the chip running it, and mark the ones you can't explain"
         kind: exercise
         minutes: 5
       - id: install
-        text: Install the compiler, OpenOCD and GDB, and flash any example to prove it works (arm-none-eabi-gcc, gdb-multiarch)
+        text: Install arm-none-eabi-gcc, OpenOCD and GDB, and flash any example to prove it works
         kind: practice
         minutes: 45
       - id: guide
-        text: Read the cpq bare-metal guide up to its first blinky (it targets a sister chip, the F429; the ideas carry over)
+        text: The bare-metal guide, up to its first blinking LED (its chip is a close cousin of yours)
         kind: read
         minutes: 60
         url: https://github.com/cpq/bare-metal-programming-guide
       - id: flags
-        text: Explain what each compiler flag in its Makefile does (-mcpu, -mthumb, -mfloat-abi, -nostdlib, -T)
+        text: Explain what each compiler flag in its Makefile is for
         kind: reflect
         minutes: 20
 
@@ -102,25 +103,31 @@ nodes:
     type: project
     module: foundations
     requires: [cortex-m-programmers-model, toolchain-setup]
-    why: "P4 · D4 — Before main() runs, the chip has to find your stack and your code. Writing that part yourself means the kernel's memory layout is yours. Under the hood: vector table, Reset_Handler, .data copy and .bss zeroing, the linker script."
+    why: Before your main() runs, something has to set the stage. This time that something is you.
     tasks:
       - label: Learn how the chip boots
         anyOf:
           - id: samek
-            text: "Watch Samek #13–#15 'Startup Code' parts 1–3"
+            text: How a chip wakes up (Samek, lessons 13 to 15)
             kind: watch
             minutes: 100
-            url: https://www.state-machine.com/video-course
+            url: https://www.youtube.com/watch?v=zFAnW7Tzu4U&list=PLPW8O6W-1chwyTzI3BHwBLbGQoPFxPAPM
           - id: guide
-            text: Read the cpq guide sections on boot, the vector table and the linker script
+            text: The bare-metal guide on booting, the vector table and the linker script
             kind: read
             minutes: 45
+            url: https://github.com/cpq/bare-metal-programming-guide
+          - id: memfault
+            text: From zero to main()
+            kind: read
+            minutes: 30
+            url: https://interrupt.memfault.com/blog/zero-to-main-1
       - id: write
-        text: Write your own linker script and startup file (FLASH @0x08000000, SRAM @0x20000000, Reset_Handler)
+        text: Write your own linker script and startup file; flash starts at 0x08000000, memory at 0x20000000
         kind: build
         minutes: 90
       - id: inspect
-        text: Find where every section ended up and match it to your script (objdump -h and the .map file)
+        text: Find where each part of your program ended up, and match it to your script (objdump -h, the .map file)
         kind: exercise
         minutes: 20
 
@@ -129,23 +136,24 @@ nodes:
     type: project
     module: foundations
     requires: [reset-to-main]
-    why: "P4 · D3 — The first sign of life, with no libraries in between, and the same way every driver in TickTone will talk to hardware. Under the hood: memory-mapped registers, volatile, RCC and GPIO."
+    why: The first sign of life, with nothing between you and the hardware. You'll talk to every other part of the board the same way.
     tasks:
       - id: volatile
-        text: "Watch how code reaches hardware through memory addresses (Samek #4 blinking, #5 volatile)"
+        text: Make an LED blink through memory (Samek, lessons 4 and 5)
         kind: watch
         minutes: 40
-        url: https://www.state-machine.com/video-course
+        url: https://www.youtube.com/watch?v=1Kjh0CAgnl4&list=PLPW8O6W-1chwyTzI3BHwBLbGQoPFxPAPM
       - id: rm
-        text: "Read how to turn on a GPIO port and drive a pin (RM0390: RCC AHB1ENR, GPIO MODER/ODR/BSRR)"
+        text: How to switch on a pin (RM0390, the RCC and GPIO chapters)
         kind: read
         minutes: 40
+        url: https://www.st.com/resource/en/reference_manual/dm00135183.pdf
       - id: build
-        text: Blink LD2 on PA5 using only your own register definitions (no HAL, no CMSIS)
+        text: Blink the green LED (LD2, pin PA5) using only your own definitions, no libraries
         kind: build
         minutes: 60
       - id: check
-        text: Explain why the chip offers a separate 'set/reset' register (BSRR) when ODR already exists
+        text: Explain why there's a separate register for setting and clearing pins when you could just write the output
         kind: reflect
         minutes: 10
 
@@ -154,18 +162,19 @@ nodes:
     type: project
     module: foundations
     requires: [blinky-registers]
-    why: "P3 · D3 — The chip starts slow, and audio needs both speed and its own clock. Clock trees exist on every chip and FPGA. Under the hood: HSE bypass, main PLL to 180 MHz, over-drive, flash wait states."
+    why: The chip wakes up slow and sleepy. Sound needs it at full speed, and marching to a clock of its own.
     tasks:
       - id: read
-        text: Read how the chip's clocks are generated and divided (RM0390 RCC clock tree, FLASH_ACR LATENCY)
+        text: Where the clock comes from (RM0390, the RCC and flash chapters)
         kind: read
         minutes: 50
+        url: https://www.st.com/resource/en/reference_manual/dm00135183.pdf
       - id: build
-        text: Switch the CPU to 180 MHz and check the blink got faster (HSE bypass 8 MHz, PLL, over-drive, 5 wait states)
+        text: Take the chip to 180 MHz and see the blink speed up
         kind: build
         minutes: 90
       - id: check
-        text: Explain why flash memory needs wait states at high speed and what the ART accelerator hides
+        text: Explain why flash memory can't keep up at full speed, and what the chip does to hide it
         kind: reflect
         minutes: 10
 
@@ -174,18 +183,19 @@ nodes:
     type: project
     module: foundations
     requires: [blinky-registers]
-    why: "P3 · D2 — printf over USB is your window into the kernel until the logic analyzer arrives. Under the hood: USART2 on PA2/PA3, forwarded by the ST-LINK as a virtual serial port."
+    why: Until the logic analyzer arrives, printing to your laptop is the only way to hear what the kernel is thinking.
     tasks:
       - id: read
-        text: "Read how the serial port sends bytes (RM0390 USART: BRR, data register, TXE flag)"
+        text: How the serial port sends a byte (RM0390, the USART chapter)
         kind: read
         minutes: 40
+        url: https://www.st.com/resource/en/reference_manual/dm00135183.pdf
       - id: build
-        text: Get printf working at 115200 baud (USART2 putc, hook _write for newlib-nano)
+        text: Get printf working over USB at 115200 baud, using USART2
         kind: build
         minutes: 60
       - id: check
-        text: Compute the baud-rate register value by hand and compare it with the one that works
+        text: Work out the baud-rate setting by hand and compare it with the one that works
         kind: exercise
         minutes: 10
 
@@ -194,14 +204,14 @@ nodes:
     type: exercise
     module: foundations
     requires: [blinky-registers]
-    why: "P4 · D3 — When the task switch breaks, the board just freezes; the debugger is how you see why. Under the hood: GDB via OpenOCD, stepping instructions, reading registers and the stack."
+    why: When the task switch breaks, the board just freezes and says nothing. The debugger is how you find out why.
     tasks:
       - id: drill
-        text: Practise pausing, stepping and inspecting (break, stepi, info registers, x/16wx $sp, disassemble)
+        text: "Practise in GDB: pause, step one instruction, read the registers, look at the stack"
         kind: practice
         minutes: 60
       - id: fault
-        text: Crash the board on purpose (call a NULL function pointer) and find the crashing instruction from the stack
+        text: Crash the board on purpose by calling a NULL function, then find the guilty instruction from the stack
         kind: exercise
         minutes: 30
 
@@ -209,27 +219,33 @@ nodes:
     title: How interrupts really work
     module: interrupts
     requires: [reset-to-main]
-    why: "P4 · D4 — The whole kernel runs on interrupts: the timer, the task switch and the audio. You need to know exactly what the CPU saves when one arrives. Under the hood: 8-word stack frame, EXC_RETURN, NVIC priorities, tail-chaining."
+    why: The timer, the task switch and the sound all barge in on running code. You need to know exactly what the chip saves when that happens.
     tasks:
       - id: before
         text: "Before reading: an interrupt can strike between any two instructions. List everything that must be put back so the code never notices"
         kind: exercise
         minutes: 5
       - id: slides
-        text: "Read the lecture's view of interrupts (L3 slides 81–85: polling vs interrupts, ISR rules)"
+        text: Read the lecture's view of interrupts (L3 slides 81–85)
         kind: read
         minutes: 15
       - label: Learn the mechanism
         anyOf:
           - id: samek
-            text: "Watch Samek #16–#18 'Interrupts' parts 1–3"
+            text: Interrupts, from why to how (Samek, lessons 16 to 18)
             kind: watch
             minutes: 65
-            url: https://www.state-machine.com/video-course
+            url: https://www.youtube.com/watch?v=jP1JymlHUtc&list=PLPW8O6W-1chwyTzI3BHwBLbGQoPFxPAPM
           - id: pm0214
-            text: Read PM0214 §2.3 'Exception model' (states, priorities, entry and return)
+            text: "Straight from the source: the exception model (PM0214 §2.3)"
             kind: read
             minutes: 60
+            url: https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf
+          - id: memfault
+            text: A practical guide to Cortex-M exceptions
+            kind: read
+            minutes: 40
+            url: https://interrupt.memfault.com/blog/arm-cortex-m-exceptions-and-nvic
       - id: frame
         text: Explain why an ordinary C function can serve as an interrupt handler, and how the CPU knows where to return
         kind: explain
@@ -246,18 +262,19 @@ nodes:
     type: project
     module: interrupts
     requires: [exception-model, uart-printf]
-    why: "P4 · D3 — A steady tick is the kernel's sense of time for sleeping, periods and timeouts, and a cycle counter is your stopwatch. Under the hood: SysTick at 1 kHz, DWT CYCCNT."
+    why: Without a heartbeat, a kernel can't sleep, wait or be on time. Give it one, and a stopwatch while you're at it.
     tasks:
       - id: read
-        text: Read how the built-in timer and cycle counter work (PM0214 §4.5 SysTick; DWT CYCCNT and DEMCR.TRCENA)
+        text: The built-in timer (PM0214 §4.5); look up the DWT cycle counter too
         kind: read
         minutes: 35
+        url: https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf
       - id: build
-        text: Make a 1 ms tick that counts up, and blink and print from it
+        text: Make a tick that counts milliseconds, and blink and print from it
         kind: build
         minutes: 45
       - id: measure
-        text: Time your tick handler and one printf in CPU cycles
+        text: Time your tick and one printf, in CPU cycles
         kind: exercise
         minutes: 30
 
@@ -265,25 +282,26 @@ nodes:
     title: When interrupts corrupt data
     module: interrupts
     requires: [systick-timebase]
-    why: "P4 · D4 — Tasks and interrupts will share kernel data, and an interrupt in the wrong spot silently corrupts it. Under the hood: read-modify-write races, PRIMASK, BASEPRI, LDREX/STREX."
+    why: An interrupt at just the wrong moment quietly ruins your data. It might happen once an hour, and never while you watch.
     tasks:
       - id: before
         text: "Before reading: main and an interrupt both run count++ on one variable. Find an order of steps where one increment disappears"
         kind: exercise
         minutes: 5
       - id: samek
-        text: "Watch Samek #20 'Race Conditions'"
+        text: Race conditions (Samek, lesson 20)
         kind: watch
         minutes: 25
-        url: https://www.state-machine.com/video-course
+        url: https://www.youtube.com/watch?v=3ha72Y8pyD4
       - id: break
-        text: "Make the bug happen: main and the tick interrupt both update one counter, and counts go missing"
+        text: "Make it happen: count in main and in the tick interrupt at once, and watch counts go missing"
         kind: exercise
         minutes: 35
       - id: fix
-        text: Fix it three ways and compare their cost (disable all IRQs, BASEPRI, LDREX/STREX; see PM0214 §2.1.3, Ch. 3)
+        text: "Fix it three ways and compare the cost: block all interrupts, block some, or retry (PM0214 §2.1.3)"
         kind: build
         minutes: 50
+        url: https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf
       - id: check
         text: Explain why a counter shared by main and an interrupt loses counts, and why RTOSes mask only some interrupts to fix it
         kind: explain
@@ -294,47 +312,59 @@ nodes:
           - Turning off all interrupts makes the three steps safe, but every interrupt that arrives has to wait, so the longest critical section adds to the worst-case reaction time of all of them
           - BASEPRI holds back only interrupts up to a chosen urgency, so more urgent ones still run at once; the price is that those must never touch kernel data
           - volatile doesn't fix it, because it forces real loads and stores but still leaves a gap between them
+      - id: puzzles
+        text: Old exam questions on races, with answers (Penn)
+        kind: practice
+        minutes: 30
+        url: https://seas.upenn.edu/~cis3800/23fa/exams/old/concurrency_answers.pdf
+        optional: true
 
   - id: checkpoint-bare-metal
     title: "Checkpoint: the board is alive"
     type: checkpoint
     module: interrupts
     requires: [race-conditions, gdb-debugging]
-    why: P4 · D4 — The kernel is just these pieces put together; a gap here becomes hours of staring at a frozen board later.
+    why: The kernel is just these pieces put together. A gap here turns into hours of staring at a frozen board later.
     tasks:
       - id: explain
-        text: Without notes, tell the story from power-on to a tick interrupt returning, in 5 minutes
+        text: "From memory, in 5 minutes: the story from power-on to the first tick"
         kind: reflect
         minutes: 15
       - id: gdb
-        text: Pause inside the tick handler and label every word the CPU pushed on the stack (x/8wx $sp)
+        text: Pause inside the tick and name every word the chip pushed on the stack
         kind: exercise
         minutes: 30
       - id: slides
         text: Answer the review questions on L3 slide 114 in writing
         kind: quiz
         minutes: 15
+      - id: exam
+        text: Budapest's exam questions on ARM Cortex chips
+        kind: practice
+        minutes: 30
+        url: https://www.mit.bme.hu/eng/system/files/oktatas/targyak/11072/Exam_Questions_2024.pdf
+        optional: true
 
   - id: scheduler-designs
     title: Why TickTone needs a kernel
     module: kernel
-    why: "P3 · D3 — A simple loop can't promise the audio a deadline while other work runs. This is the case for the whole project. Under the hood: run-to-completion vs round robin vs time slice vs priority scheduling, task states."
+    why: One loop can't draw a screen and keep the music going. That's the reason this whole project exists.
     tasks:
       - id: before
         text: "Before reading: one loop must refill audio every 2.7 ms and also redraw a display in 10 ms. Sketch what goes wrong and two ways out"
         kind: exercise
         minutes: 5
       - id: slides
-        text: Read the ladder of scheduler designs (L5 slides 12–18)
+        text: Climb the ladder of scheduler designs (L5 slides 12–18)
         kind: read
         minutes: 30
       - id: samek
-        text: "Watch Samek #21 'Foreground-Background Architecture (Superloop)'"
+        text: The superloop and where it breaks (Samek, lesson 21)
         kind: watch
         minutes: 25
-        url: https://www.state-machine.com/video-course
+        url: https://www.youtube.com/watch?v=AoLLKbvEY8Q
       - id: check
-        text: With numbers, show how a slow display update in a superloop makes the synth miss an audio deadline
+        text: Show with numbers how a slow screen update makes the synth miss its deadline
         kind: reflect
         minutes: 15
 
@@ -342,28 +372,33 @@ nodes:
     title: Plan the task switch on paper
     module: kernel
     requires: [checkpoint-bare-metal, scheduler-designs]
-    why: "P4 · D4 — Switching tasks means freezing one and resuming another exactly where it stopped. Get it right on paper and the code is short. Under the hood: PendSV at lowest priority, PSP for tasks, R4–R11 saved by hand."
+    why: Freeze one task, wake another exactly where it stopped, and neither may notice. Get the trick right on paper and the code is short.
     tasks:
       - id: before
         text: "Before reading: you must freeze one task and resume it later as if nothing happened. List what to save and decide where to put it"
         kind: exercise
         minutes: 5
       - id: samek
-        text: "Watch a context switch done by hand in the debugger (Samek #22 'RTOS Part-1')"
+        text: A task switch, done by hand (Samek, lesson 22)
         kind: watch
         minutes: 35
-        url: https://www.state-machine.com/video-course
+        url: https://www.youtube.com/watch?v=TEq3-p0GWGI
       - label: Learn the hardware support
         anyOf:
           - id: free
-            text: Read the article linked on L5 slide 13, plus PM0214 on CONTROL and PendSV
+            text: Scheduler options and saving context, the article from your lecture slides
             kind: read
             minutes: 50
             url: https://www.embedded.com/the-scheduler-options-and-context-save
           - id: yiu
-            text: Read Yiu, Definitive Guide to Cortex-M3/M4, Ch. 10 'OS Support Features'
+            text: Read Yiu's Definitive Guide to Cortex-M3/M4, chapter 10
             kind: read
             minutes: 75
+          - id: memfault
+            text: How an RTOS switches tasks on your chip
+            kind: read
+            minutes: 45
+            url: https://interrupt.memfault.com/blog/cortex-m-rtos-context-switching
       - id: check
         text: Explain why you save only R4-R11 yourself, why swapping one stack pointer switches tasks, and why the switch runs last
         kind: explain
@@ -380,19 +415,19 @@ nodes:
     type: project
     module: kernel
     requires: [context-switch-theory]
-    why: "P4 · D4 — A new task has never run, so you fake the state it would have had if it had been interrupted. Under the hood: hand-built exception frame (xPSR T-bit, PC, LR), PSP, CONTROL.SPSEL, ISB."
+    why: How do you resume a task that has never run? You forge its papers, so it looks like it was only interrupted.
     tasks:
       - id: samek
-        text: "Watch Samek #23 'RTOS Part-2: Automating the context switch'"
+        text: Automating the switch (Samek, lesson 23)
         kind: watch
         minutes: 50
-        url: https://www.state-machine.com/video-course
+        url: https://www.youtube.com/watch?v=PKml9ki3178
       - id: frames
-        text: Give each task its own stack and pre-fill it as if it had been interrupted (xPSR=0x01000000, PC=entry)
+        text: Give each task its own stack, filled in as if it had just been interrupted
         kind: build
         minutes: 60
       - id: launch
-        text: Jump into the first task and watch it run in the debugger (set PSP, CONTROL.SPSEL=1, ISB)
+        text: Jump into the first task and watch it run in the debugger
         kind: build
         minutes: 45
 
@@ -401,18 +436,18 @@ nodes:
     type: project
     module: kernel
     requires: [task-stack-frames]
-    why: "P4 · D4 — The moment TickTone becomes an OS: two things run 'at once'. Afterwards you can say exactly what the CPU saves when it switches. Under the hood: PendSV handler in assembly swapping PSP via the TCBs."
+    why: Two things run at once on a chip that can only do one. This is the moment TickTone becomes an operating system.
     tasks:
       - id: build
-        text: Write the switch routine that saves one task's registers and loads the other's (PendSV, R4–R11, PSP)
+        text: "Write the switch in PendSV: save one task's registers, load the other's"
         kind: build
         minutes: 90
       - id: trigger
-        text: Let the timer trigger it so two LEDs blink at their own rates (ICSR.PENDSVSET from SysTick)
+        text: Let the timer trigger it, so two LEDs blink at their own pace
         kind: build
         minutes: 30
       - id: step
-        text: Step through one switch in the debugger, watch the stack pointer change, and time it in cycles
+        text: Step through one switch in the debugger, watch the stack pointer jump, and time it in cycles
         kind: exercise
         minutes: 30
 
@@ -421,19 +456,19 @@ nodes:
     type: project
     module: kernel
     requires: [pendsv-context-switch]
-    why: "P4 · D3 — Tasks can now sleep instead of wasting the CPU. This version alone is enough for the bonus. Under the hood: TCB table, round-robin os_sched(), blocked state with tick timeouts, idle task with WFI."
+    why: Tasks can now sleep instead of wasting everyone's time. This version alone is enough for the bonus.
     tasks:
       - id: samek
-        text: "Watch Samek #24 'RTOS Part-3' and #25 'RTOS Part-4: Efficient blocking'"
+        text: Taking turns and sleeping well (Samek, lessons 24 and 25)
         kind: watch
         minutes: 60
-        url: https://www.state-machine.com/video-course
+        url: https://www.youtube.com/watch?v=PX_LDyiXs5Y&list=PLPW8O6W-1chwyTzI3BHwBLbGQoPFxPAPM
       - id: build
-        text: Add a task table, a round-robin scheduler, a sleeping delay and an idle task (os_delay, WFI)
+        text: Add a task table, fair turns, a sleeping delay and an idle task
         kind: build
         minutes: 120
       - id: check
-        text: Run 3 tasks with different delays, check their timing, and explain what breaks with no idle task
+        text: Run 3 tasks with different delays, check their timing, and explain what breaks without the idle task
         kind: exercise
         minutes: 20
 
@@ -442,19 +477,19 @@ nodes:
     type: project
     module: kernel
     requires: [round-robin-scheduler]
-    why: "P4 · D4 — This is what makes it real-time: the audio task can interrupt anything less urgent, immediately. Under the hood: 32-bit ready bitmap, O(1) pick with CLZ, preemption on every ready event."
+    why: "Fair is not always right: the sound can't wait its turn. From here on, urgent tasks cut the line."
     tasks:
       - id: samek
-        text: "Watch Samek #26 'RTOS Part-5: Preemptive, priority-based scheduling'"
+        text: Urgent tasks first (Samek, lesson 26)
         kind: watch
         minutes: 40
-        url: https://www.state-machine.com/video-course
+        url: https://www.youtube.com/watch?v=kLxxXNCrY60
       - id: build
-        text: Always run the highest-priority ready task, picked in constant time (ready bitmap, 31 - __builtin_clz)
+        text: Always run the most urgent ready task, and find it equally fast however many there are
         kind: build
         minutes: 90
       - id: check
-        text: Compare your scheduler with L5 slide 15 and count the cycles one scheduling decision takes
+        text: Compare your scheduler with L5 slide 15 and count the cycles one decision takes
         kind: exercise
         minutes: 20
 
@@ -463,18 +498,18 @@ nodes:
     type: project
     module: kernel
     requires: [priority-scheduler]
-    why: "P4 · D3 — The key and knob tasks must run every 5 or 20 ms without drifting. Under the hood: os_delay_until with tick wraparound; the C/T/D task model from L6."
+    why: Sleep 5 ms after every round and you'll slowly drift off the beat. Keys and knobs need a steady one.
     tasks:
       - id: slides
         text: Read how the lecture describes a task's timing (L6 slides 7–9)
         kind: read
         minutes: 15
       - id: build
-        text: Add a 'wake me every T ms' call that doesn't drift (os_delay_until, handle tick wraparound)
+        text: Add a 'wake me every T ms' call that never drifts, even when the tick counter wraps around
         kind: build
         minutes: 40
       - id: check
-        text: Draw how a plain delay drifts and delay_until doesn't, for a task with C = 3 ms and T = 10 ms
+        text: Draw both kinds of waiting for a task that works 3 ms every 10 ms, and show where the drift comes from
         kind: reflect
         minutes: 10
 
@@ -483,18 +518,19 @@ nodes:
     type: project
     module: kernel
     requires: [priority-scheduler]
-    why: "P4 · D3 — The synth computes in floats; if the switch forgets the float registers, tasks silently corrupt each other's math. Under the hood: lazy stacking, EXC_RETURN bit 4, S16–S31."
+    why: The synth computes in floats. If the switch forgets where a task was in its math, tasks quietly spoil each other's answers.
     tasks:
       - id: an298
-        text: Read how the CPU saves float registers only when needed (Arm app note AN298, PM0214 §4.6 FPU)
+        text: How the chip saves floats only when it must (Arm's note AN298)
         kind: read
         minutes: 60
+        url: https://developer.arm.com/documentation/dai0298/latest/cortex-m4f-lazy-stacking-and-context-switching-application-note-298
       - id: build
-        text: Save and restore the float registers in your switch when the task used them (check EXC_RETURN bit 4)
+        text: Teach your switch to save the float registers, but only for tasks that used them
         kind: build
         minutes: 60
       - id: stress
-        text: Run two float-heavy tasks with known results through a million switches and check nothing breaks
+        text: Run two math-heavy tasks through a million switches and check no answer changes
         kind: exercise
         minutes: 20
 
@@ -503,55 +539,95 @@ nodes:
     type: checkpoint
     module: kernel
     requires: [fpu-context, periodic-tasks]
-    why: P4 · D4 — If you can trace and time a task switch by hand, you understand an RTOS better than most people who use one.
+    why: Trace one switch by hand and you understand an RTOS better than most people who use one every day.
     tasks:
       - id: trace
-        text: In the debugger, follow one urgent task taking over, from timer tick to new task (note PSP and LR)
+        text: In the debugger, follow an urgent task taking over, from timer tick to its first instruction
         kind: exercise
         minutes: 40
       - id: measure
-        text: Measure how long a switch takes, with and without float state, in cycles and µs
+        text: Measure a switch with and without floats, in cycles and microseconds
         kind: exercise
         minutes: 30
       - id: explain
-        text: Explain to an imaginary interviewer in 5 minutes, no notes, how your kernel switches tasks
+        text: Explain to an imaginary interviewer, in 5 minutes and without notes, how your kernel switches tasks
         kind: reflect
         minutes: 15
+
+  - id: toyota-throttle
+    title: "Side story: the throttle that stayed open"
+    module: kernel
+    requires: [checkpoint-kernel-core]
+    optional: true
+    why: Experts told a US court how a small operating system inside a car could fail, and what that could do. Much of it is about tasks and stacks like yours.
+    tasks:
+      - id: barr
+        text: "The slides shown in court: inside Toyota's engine software"
+        kind: read
+        minutes: 30
+        url: https://homepage.cs.uiowa.edu/~tinelli/classes/181/Fall20/Papers/Barr13.pdf
+      - id: koopman
+        text: What went wrong around the code, by Philip Koopman
+        kind: read
+        minutes: 30
+        url: https://docenti.ing.unipi.it/~a008669/didattica/FMSS/koopman14_toyota_ua_slides.pdf
+      - id: yours
+        text: Pick two of their findings that could also happen in TickTone, and say how you would notice
+        kind: reflect
+        minutes: 10
 
   - id: semaphores-blocking
     title: An interrupt wakes a task
     type: project
     module: sync
     requires: [checkpoint-kernel-core]
-    why: "P4 · D4 — This is how 'the audio buffer is half empty' becomes 'audio task, run now'. Under the hood: counting semaphore, priority-ordered wait list, ISR-safe post that only pends PendSV."
+    why: "'The buffer is half empty' has to become 'audio task, wake up' right away. This is the doorbell between the two."
     tasks:
       - id: samek
-        text: "Watch Samek #27 'RTOS Part-6: Synchronization and communication'"
+        text: How tasks signal each other (Samek, lesson 27)
         kind: watch
         minutes: 55
-        url: https://www.state-machine.com/video-course
+        url: https://www.youtube.com/watch?v=IrDcBZX0AdY
       - id: build
-        text: Build a semaphore tasks can wait on and interrupts can signal (wait list, timeout, ISR-safe post)
+        text: Build a semaphore that tasks can wait on, with a timeout, and interrupts can signal
         kind: build
         minutes: 90
       - id: latency
-        text: Measure how long from the interrupt's signal until the task runs (scheduling latency, L5 slide 28)
+        text: Measure the time from the ring of the bell until the task runs (L5 slide 28)
         kind: exercise
         minutes: 25
+
+  - id: semaphore-puzzles
+    title: Some more semaphore puzzles?
+    type: exercise
+    module: sync
+    requires: [semaphores-blocking]
+    optional: true
+    why: You built the tool, now learn the tricks. A handful of small puzzles that keep coming back in exams and interviews.
+    tasks:
+      - id: book
+        text: "The Little Book of Semaphores: do chapter 3, hints included"
+        kind: practice
+        minutes: 90
+        url: https://greenteapress.com/wp/semaphores/
+      - id: port
+        text: Run your favourite puzzle on your own kernel
+        kind: build
+        minutes: 40
 
   - id: message-queue
     title: Tasks pass messages
     type: project
     module: sync
     requires: [semaphores-blocking]
-    why: "P3 · D3 — Key presses travel to the audio task as messages, and you decide what happens when they arrive faster than they're used. Under the hood: bounded ring buffer with blocking send/receive."
+    why: A key press has to reach the task that makes the sound. And sometimes ten arrive before the first is handled.
     tasks:
       - id: build
-        text: Build a fixed-size queue of note events that tasks can block on (ring buffer)
+        text: Build a fixed-size queue of notes that tasks can wait on
         kind: build
         minutes: 75
       - id: policy
-        text: Flood the queue, then choose block, drop or overwrite for key presses and justify it
+        text: "Flood it, then decide for key presses: wait, drop or overwrite? Defend your choice"
         kind: exercise
         minutes: 20
 
@@ -559,27 +635,28 @@ nodes:
     title: When priorities go wrong
     module: sync
     requires: [semaphores-blocking]
-    why: "P3 · D4 — A correct priority design can still miss deadlines if a low task holds a lock. This nearly sank Mars Pathfinder, and interviewers ask about it. Under the hood: bounded vs unbounded inversion, the inheritance protocol."
+    why: A perfectly sensible design kept rebooting a spacecraft on Mars. Your synth could have the same bug.
     tasks:
       - id: before
         text: "Before reading: a low task holds a lock the audio task needs. Find how a third task that never uses the lock can still make it late"
         kind: exercise
         minutes: 5
       - id: slides
-        text: Read the lecture's inversion examples (L5 slides 19–21)
+        text: Read the lecture's examples (L5 slides 19–21)
         kind: read
         minutes: 10
       - id: samek
-        text: "Watch Samek #28 'RTOS Part-7: Mutual exclusion mechanisms'"
+        text: Locks and how they go wrong (Samek, lesson 28)
         kind: watch
         minutes: 50
-        url: https://www.state-machine.com/video-course
+        url: https://www.youtube.com/watch?v=kcpVI3IjUUM
       - id: mars
-        text: Find and read Glenn Reeves' 'What really happened on Mars?' (Pathfinder, 1997)
+        text: What really happened on Mars, from the engineer who led the software
         kind: read
         minutes: 20
+        url: https://www.cs.cornell.edu/courses/cs614/1999sp/papers/pathfinder2.html
       - id: check
-        text: Redraw L5 slide 21 with priority inheritance on and mark where the waiting time becomes bounded
+        text: Redraw L5 slide 21 with priority inheritance on, and mark where the waiting now has to end
         kind: reflect
         minutes: 15
 
@@ -588,14 +665,14 @@ nodes:
     type: project
     module: sync
     requires: [priority-inversion]
-    why: "P3 · D4 — The synth's settings are shared between tasks, and reproducing slide 21 live is a highlight of the demo. Under the hood: mutex with an owner, temporary priority boost, ready-bitmap fix-up on unlock."
+    why: If someone unimportant holds up someone urgent, make them important until they are done. Showing this live is a highlight of the demo.
     tasks:
       - id: build
-        text: Build a lock that lends its owner the waiter's priority (mutex with priority inheritance)
+        text: Build a lock whose owner borrows the priority of whoever is waiting
         kind: build
         minutes: 90
       - id: reproduce
-        text: Recreate L5 slide 21 with 3 tasks; show the urgent task's wait without and with inheritance
+        text: Recreate L5 slide 21 with 3 tasks; show the urgent one waiting, with the trick off and on
         kind: exercise
         minutes: 45
 
@@ -604,67 +681,79 @@ nodes:
     type: exercise
     module: sync
     requires: [periodic-tasks]
-    why: "P3 · D4 — Turns 'it sounds fine' into a proof, and it's core exam material. Under the hood: rate-monotonic utilization bound and response-time analysis (not in your L6 file, which covers aperiodic tasks)."
+    why: "'It sounds fine' is not a proof. With a bit of arithmetic you can promise it always will, and it's core exam material too."
     tasks:
       - label: Learn the tests
         anyOf:
           - id: buttazzo
-            text: "Read Buttazzo, Hard Real-Time Computing Systems, Ch. 4: §4.3 Rate Monotonic and the RTA in §4.5"
+            text: Read Buttazzo on Rate Monotonic and response times (Hard Real-Time Computing Systems, §4.3 and §4.5)
             kind: read
             minutes: 90
           - id: lecture
-            text: Study the TUM lecture on periodic scheduling (RM bound, RTA) once it's released
+            text: Study the TUM lecture on periodic scheduling, once it is released
             kind: read
             minutes: 75
       - id: hand
-        text: Write down the synth's tasks with estimated run times and check them by hand (U bound, then RTA)
+        text: Write down the synth's tasks with guessed run times and prove by hand that they fit
         kind: exercise
         minutes: 45
       - id: script
-        text: Script the analysis so you can rerun it later with measured times
+        text: Script that proof, so you can rerun it later with measured times
         kind: build
         minutes: 40
+      - id: old-exams
+        text: Old exam problems from Chalmers
+        kind: practice
+        minutes: 45
+        url: https://www.cse.chalmers.se/edu/resources/rts/EDA223/Exercises/Exercise_5.pdf
+        optional: true
 
   - id: checkpoint-kernel-api
     title: "Checkpoint: the kernel API"
     type: checkpoint
     module: sync
     requires: [mutex-priority-inheritance, message-queue, schedulability-analysis]
-    why: P4 · D4 — The API is what the synth is built on; writing it down shows any call you're unsure about, and it becomes a report section.
+    why: The synth is built on these few calls. Writing them down shows which ones you are not quite sure about, and gives you a page of the report.
     tasks:
       - id: doc
-        text: "Write a one-page API sheet: for each call, can it block, can an interrupt use it, can it cause a switch"
+        text: "Write a one-page sheet: for each call, can it wait, may an interrupt use it, can it cause a switch"
         kind: build
         minutes: 40
       - id: slides
-        text: Answer the questions on L5 slide 17 for your own kernel
+        text: Answer L5 slide 17 for your own kernel
         kind: quiz
         minutes: 20
       - id: explain
-        text: Explain the difference between a semaphore and a mutex in 2 minutes without notes
+        text: Explain semaphore vs mutex in 2 minutes, without notes
         kind: reflect
         minutes: 10
+      - id: feabhas
+        text: Mutex vs semaphore, the long story
+        kind: read
+        minutes: 15
+        url: https://www.embeddedrelated.com/showabstract/431.php
+        optional: true
 
   - id: digital-audio-basics
     title: How sound becomes numbers
     module: synth
-    why: "P3 · D3 — Sample rate and buffer size decide the audio deadline, and aliasing explains harsh-sounding waves. Under the hood: sampling theorem, aliasing, quantization noise."
+    why: A computer only hears snapshots of a sound. Take too few, and a high note comes back as a completely different one.
     tasks:
       - id: before
         text: "Before reading: draw a fast sine, mark dots slightly less than one cycle apart, and join only the dots. What tone do you see?"
         kind: exercise
         minutes: 5
       - id: dspguide
-        text: Read Smith, The Scientist and Engineer's Guide to DSP, Ch. 3 'ADC and DAC'
+        text: How sound becomes numbers and back (the DSP guide, chapter 3)
         kind: read
         minutes: 60
         url: https://www.dspguide.com/ch3.htm
       - id: slides
-        text: Read the L3 slides on ADC/DAC (around slides 90–95)
+        text: Read the lecture on converters (L3, around slides 90–95)
         kind: read
         minutes: 10
       - id: check
-        text: Work out where a 30 kHz tone ends up when sampled at 48 kHz, and how clean 16-bit audio can be (SNR)
+        text: Work out where a 30 kHz tone lands when sampled at 48 kHz, and how quiet the noise of 16-bit audio is
         kind: exercise
         minutes: 15
       - id: explain
@@ -676,24 +765,31 @@ nodes:
           - A tone at f and one at fs - f do agree there (apart from phase), because between two samples they turn by amounts that add up to exactly one full turn; so 30 kHz at 48 kHz looks like 18 kHz
           - More than two samples per cycle are needed to tell a tone from its lower twin, which is where the limit of half the sample rate comes from
           - Once sampled, the false tone is the same numbers as a real one, so nothing can separate them; it has to be removed before sampling, or never generated, like a saw's harmonics above 24 kHz
+      - id: practice
+        text: "Sampling and aliasing: exercises with solutions"
+        kind: practice
+        minutes: 30
+        url: https://www.rose-hulman.edu/dspfirst/visible3/chapters/04samplin/exercise/overview.htm
+        optional: true
 
   - id: oscillators-laptop
     title: Make tones on your laptop first
     type: project
     module: synth
     requires: [digital-audio-basics]
-    why: "P3 · D3 — Getting the sound right on a laptop takes seconds instead of a flash cycle. The same code later runs on the board. Under the hood: 32-bit phase accumulator, wavetable, 16-bit WAV output."
+    why: On your laptop you can fix a sour note in seconds. The same code moves to the board later.
     tasks:
       - id: read
-        text: Read how a counter that wraps around makes a tone (Wikipedia 'Direct digital synthesis')
+        text: How a counter that wraps around makes a tone
         kind: read
         minutes: 20
+        url: https://en.wikipedia.org/wiki/Direct_digital_synthesis
       - id: build
-        text: Write a C program that writes 2 s of sine, saw and square to a WAV file (phase accumulator, 48 kHz)
+        text: Write a C program that saves 2 seconds of a sine, a saw and a square wave as WAV files
         kind: build
         minutes: 90
       - id: alias
-        text: Compare a 3 kHz and a 300 Hz saw in Audacity's spectrum view and find the aliasing
+        text: Compare a low and a high saw (300 Hz and 3 kHz) in Audacity and spot the notes that should not be there
         kind: exercise
         minutes: 30
 
@@ -701,22 +797,24 @@ nodes:
     title: How samples reach the DAC
     module: synth
     requires: [clocks-pll]
-    why: "P4 · D3 — The sound leaves the chip as a stream of bits to the DAC board. Get the timing wrong and you hear nothing or the wrong pitch. Under the hood: I²S frame format, PLLI2S, I2SDIV/ODD, PCM5102A pins."
+    why: Your sound leaves the chip bit by bit over a few wires. Get the rhythm wrong and you hear nothing, or everything at the wrong pitch.
     tasks:
       - id: before
         text: "Before reading: invent a way to send left and right 16-bit samples over wires so the DAC never mixes up bits or channels"
         kind: exercise
         minutes: 5
       - id: datasheet
-        text: "Read how the DAC board expects its data (TI PCM5102A datasheet: I²S format, SCK, FMT and XSMT pins)"
+        text: What the sound board expects (PCM5102A datasheet)
         kind: read
         minutes: 40
+        url: https://ti.com/lit/pdf/slas859
       - id: rm
-        text: Read how the chip produces I²S and its clock (RM0390 SPI/I2S chapter, I²S part)
+        text: How your chip sends it (RM0390, the I²S part of the SPI chapter)
         kind: read
         minutes: 60
+        url: https://www.st.com/resource/en/reference_manual/dm00135183.pdf
       - id: check
-        text: Work out the clock settings for 48 kHz stereo and how far off the real sample rate is
+        text: Work out the clock settings for 48 kHz stereo, and how far off you end up
         kind: exercise
         minutes: 20
 
@@ -724,38 +822,45 @@ nodes:
     title: Stream audio without the CPU
     module: synth
     requires: [exception-model]
-    why: "P4 · D3 — DMA plays one half of a buffer while your code fills the other; that handover is where the hard deadline comes from. Under the hood: circular DMA, half/full-transfer interrupts, ping-pong buffers."
+    why: A little helper feeds the sound board while your code prepares the next bit. Be late once, and everyone hears it.
     tasks:
       - id: before
         text: "Before reading: the CPU must feed the DAC 48,000 samples a second and still do other work. Invent a way that interrupts it rarely"
         kind: exercise
         minutes: 5
       - id: rm
-        text: "Read how DMA copies data on its own and signals halfway (RM0390 DMA: circular mode, HT/TC flags)"
+        text: "How the helper works: circular mode and the halfway signal (RM0390, the DMA chapter)"
         kind: read
         minutes: 50
+        url: https://www.st.com/resource/en/reference_manual/dm00135183.pdf
       - id: check
-        text: Draw the ping-pong timeline and compute the deadline for 128 samples at 48 kHz
+        text: Draw who fills and who plays which half, and compute your deadline for 128 samples at 48 kHz
         kind: reflect
         minutes: 15
+      - id: st-guide
+        text: ST's own guide to DMA, with the pitfalls
+        kind: read
+        minutes: 40
+        url: https://www.st.com/resource/en/application_note/an4031-using-the-stm32f2-stm32f4-and-stm32f7-series-dma-controller-stmicroelectronics.pdf
+        optional: true
 
   - id: bare-metal-tone
     title: Hear the first note
     type: project
     module: synth
     requires: [i2s-protocol, dma-circular, oscillators-laptop]
-    why: "P4 · D3 — Getting sound out without the kernel first means that if it breaks later, you know which half to blame. Under the hood: I²S + circular DMA, refilling buffer halves from the interrupt."
+    why: Make it sing without the kernel first. If it breaks later, you know which half to blame.
     tasks:
       - id: wire
-        text: Wire the DAC board and play a fixed sine wave on repeat (BCK, LRCK, DIN, SCK to GND; circular DMA)
+        text: Wire the sound board (its SCK pin to ground) and play one sine wave on repeat
         kind: build
         minutes: 120
       - id: refill
-        text: Refill each half of the buffer as it finishes playing, using your laptop oscillator code
+        text: Refill each half of the buffer once it has played, using your laptop code
         kind: build
         minutes: 60
       - id: click
-        text: Refill too late on purpose, hear the click, and explain why a late buffer clicks
+        text: Refill too late on purpose, hear the click, and explain where it comes from
         kind: exercise
         minutes: 15
 
@@ -764,83 +869,103 @@ nodes:
     type: project
     module: synth
     requires: [bare-metal-tone, checkpoint-kernel-api]
-    why: "P4 · D4 — The two halves of the project meet: the interrupt only says 'go', the most urgent task makes the sound. Under the hood: DMA ISR posts a semaphore, top-priority render task, ISR priority vs BASEPRI."
+    why: The two halves of the project meet. The interrupt only says 'go', and your most urgent task makes the sound.
     tasks:
       - id: build
-        text: Move the audio work into a top-priority task that the DMA interrupt wakes (semaphore post from the ISR)
+        text: Move the sound into your most urgent task, woken by the DMA interrupt
         kind: build
         minutes: 90
       - id: slack
-        text: Measure how long each audio block takes and how much time is left before its deadline
+        text: Measure how long each block takes and how much time is left
         kind: exercise
         minutes: 30
       - id: hog
-        text: "Add a CPU-hogging low task: sound stays clean. Swap the priorities: hear it crackle"
+        text: Add a greedy low task and the sound stays clean. Swap the priorities and hear it crackle
         kind: exercise
         minutes: 20
+      - id: bencina
+        text: "Time waits for nothing: the rules of real-time audio"
+        kind: read
+        minutes: 25
+        url: http://www.rossbencina.com/code/real-time-audio-programming-101-time-waits-for-nothing
+        optional: true
 
   - id: input-controls
     title: Make it playable
     type: project
     module: synth
     requires: [audio-task-kernel]
-    why: "P3 · D2 — Buttons play notes and knobs change the sound, exercising queue, lock and periodic tasks together under real load. Under the hood: debounced 5 ms key scan, ADC reads every 20 ms."
+    why: Buttons play notes, knobs change the sound, and everything you built works at the same time. Now it's an instrument.
     tasks:
       - id: read
-        text: Read how to read a knob and a button (RM0390 ADC single conversion, GPIO pull-ups)
+        text: How to read a knob and a button (RM0390, the ADC and GPIO chapters)
         kind: read
         minutes: 40
+        url: https://www.st.com/resource/en/reference_manual/dm00135183.pdf
       - id: keys
-        text: Write a key task that checks buttons every 5 ms, ignores bounce, and sends notes to the queue
+        text: Write a key task that looks every 5 ms, ignores bouncing, and sends notes to the queue
         kind: build
         minutes: 60
       - id: pots
-        text: Write a knob task that updates volume, waveform and attack every 20 ms under the lock
+        text: Write a knob task that updates volume, wave and attack every 20 ms, under the lock
         kind: build
         minutes: 60
       - id: check
         text: Explain why the audio task copies the settings once per block instead of locking for every sample
         kind: reflect
         minutes: 10
+      - id: debounce
+        text: How much do buttons really bounce? 18 switches, 300 presses each
+        kind: read
+        minutes: 20
+        url: https://www.ganssle.com/debouncing.htm
+        optional: true
 
   - id: envelope-polyphony
     title: Chords and shaped notes
     type: project
     module: synth
     requires: [input-controls]
-    why: "P2 · D2 — Extension. Makes it sound like an instrument, and 'how many voices fit before the deadline?' becomes a number you measure. Under the hood: ADSR state machine, 4-voice polyphony, voice stealing."
+    why: "One flat beep becomes chords that swell and fade. It also raises a nice question: how many notes fit before the deadline? An extension."
     tasks:
       - id: read
-        text: Read how notes swell and fade (Wikipedia 'Envelope (music)', ADSR)
+        text: "How notes swell and fade: ADSR explained"
         kind: read
         minutes: 15
+        url: https://blog.native-instruments.com/adsr-explained/
       - id: build
-        text: Add attack/decay/sustain/release per note and play up to 4 notes at once
+        text: Shape every note, and play up to 4 at once
         kind: build
         minutes: 120
       - id: measure
-        text: Measure the audio task's time per block against the number of notes; find where slack drops below 20%
+        text: Measure the time per block for 1, 2, 3 and 4 notes; find where less than 20% is left
         kind: exercise
         minutes: 30
+      - id: play
+        text: Play with a synth in your browser
+        kind: practice
+        minutes: 20
+        url: https://learningsynths.ableton.com/
+        optional: true
 
   - id: biquad-filter
     title: Add a filter knob
     type: project
     module: synth
     requires: [audio-task-kernel]
-    why: "P2 · D2 — Extension. A knob that darkens the sound is a classic synth feature. Under the hood: low-pass biquad, coefficients computed in the control task rather than per sample."
+    why: The knob that makes a sound go from bright to underwater. Every classic synth has one. An extension.
     tasks:
       - id: read
-        text: Read the low-pass recipe in the 'Audio EQ Cookbook' (Bristow-Johnson)
+        text: "The audio EQ cookbook: the low-pass recipe"
         kind: read
         minutes: 40
         url: https://www.w3.org/TR/audio-eq-cookbook/
       - id: build
-        text: Add a low-pass filter whose cutoff follows a knob, recomputing coefficients only when the knob moves
+        text: Add a low-pass filter that follows a knob, redoing its math only when the knob moves
         kind: build
         minutes: 90
       - id: measure
-        text: Measure what the filter costs per sample and the slack left
+        text: Measure what the filter costs per sample, and what time is left
         kind: exercise
         minutes: 15
 
@@ -849,19 +974,19 @@ nodes:
     type: project
     module: proof
     requires: [checkpoint-kernel-core]
-    why: "P3 · D3 — One pin per task turns the lecture's timeline pictures into a live recording of your own kernel. Under the hood: GPIO toggles in PendSV, PulseView/sigrok capture."
+    why: The lecture's timeline pictures, but live and of your own kernel. One wire per task is all it takes.
     tasks:
       - id: setup
-        text: Install PulseView and capture something with the analyzer (try the UART decoder)
+        text: Get PulseView going and capture something, like your serial port
         kind: practice
         minutes: 45
         url: https://sigrok.org/wiki/PulseView
       - id: build
-        text: Raise a pin while each task runs and one while any interrupt runs (set/clear via BSRR in PendSV)
+        text: Raise a pin while each task runs, and one while any interrupt runs
         kind: build
         minutes: 45
       - id: check
-        text: Capture an urgent task taking over and compare it with the picture on L5 slide 15
+        text: Capture an urgent task taking over and hold it next to L5 slide 15
         kind: exercise
         minutes: 15
 
@@ -870,18 +995,18 @@ nodes:
     type: project
     module: proof
     requires: [logic-analyzer-tracing, audio-task-kernel]
-    why: "P3 · D4 — Hard numbers for the report, and the measures RTOSes are compared by. Under the hood: interrupt, scheduling and context-switch latency (L5 slide 28); deadline slack and tick jitter."
+    why: "'Fast' means nothing without a number. These are the ones every RTOS is judged by, and the heart of your report."
     tasks:
       - id: slides
-        text: Reread the three latency definitions (L5 slides 28–30)
+        text: Reread the three ways to be late (L5 slides 28–30)
         kind: read
         minutes: 10
       - id: measure
-        text: Measure all three latencies over 1000+ samples and give min/mean/max (EXTI pin in, task pins out)
+        text: Measure all three over 1000+ tries with the logic analyzer; give the best, average and worst
         kind: build
         minutes: 120
       - id: slack
-        text: Record how much time the audio task has left per block, and the tick's jitter, under heavy load
+        text: Under heavy load, record the time left per sound block and how much the tick wobbles
         kind: exercise
         minutes: 45
 
@@ -890,18 +1015,18 @@ nodes:
     type: project
     module: proof
     requires: [latency-measurements]
-    why: "P2 · D4 — The same code takes different times depending on the flash cache. That's Lecture 4, measured on your own board. Under the hood: ART accelerator on/off, WCET vs average, feeding measured times back into RTA."
+    why: Run the same code twice and it takes a different time. Lecture 4 says so, and now you can catch it on your own board.
     tasks:
       - id: slides
-        text: Read the lecture's take on worst-case execution time (L4 slides 62 and 90)
+        text: Read the lecture on worst-case times (L4 slides 62 and 90)
         kind: read
         minutes: 15
       - id: measure
-        text: Time the audio task with the flash cache on vs off; compare fastest, slowest and spread (FLASH_ACR)
+        text: Time the audio task with the flash cache on and off; compare fastest, slowest and spread
         kind: build
         minutes: 60
       - id: rta
-        text: Rerun your deadline analysis with the measured worst times and compare it with what you observed
+        text: Rerun your deadline proof with the measured worst times. Does it still hold?
         kind: exercise
         minutes: 30
 
@@ -910,14 +1035,14 @@ nodes:
     type: project
     module: proof
     requires: [latency-measurements, mutex-priority-inheritance, input-controls]
-    why: P4 · D2 — The demo has to make it audible and visible that the kernel keeps its deadlines. Button-switchable modes make that a 10-minute story.
+    why: In ten minutes, people should hear and see that your kernel keeps its promises. That takes a script.
     tasks:
       - id: modes
-        text: "Add button-switchable modes: correct priorities / audio demoted / priority inheritance off vs on"
+        text: "Add demo modes on a button: right priorities, wrong priorities, and priority inheritance off or on"
         kind: build
         minutes: 60
       - id: script
-        text: Write the 10-minute demo script (what they hear, what the analyzer shows) and rehearse it twice
+        text: Write the 10-minute script, what they hear and what they see, and rehearse it twice
         kind: practice
         minutes: 45
 
@@ -926,22 +1051,22 @@ nodes:
     type: project
     module: proof
     requires: [demo-scenarios, timing-variability]
-    why: P4 · D2 — Required for the bonus, and explaining every decision in writing is the final test of understanding it.
+    why: Required for the bonus. And if you can defend every decision in writing, you really understood it.
     tasks:
       - id: requirements
         text: Reread the bonus brief (ExamBonusProject.pdf on Moodle) and list what the report must contain
         kind: read
         minutes: 20
       - id: design
-        text: "Write the design: kernel structure, task switch, scheduler, synchronization, audio pipeline"
+        text: "Write the design part: the kernel, the switch, the scheduler, the locks and the sound"
         kind: build
         minutes: 120
       - id: results
-        text: "Write the results: measured latencies and slack vs what your analysis predicted"
+        text: "Write the results: what you measured against what you predicted"
         kind: build
         minutes: 90
       - id: review
-        text: Swap report sections with Mihai and review each other's for errors and gaps
+        text: Swap sections with Mihai and hunt for each other's errors and gaps
         kind: reflect
         minutes: 30
 
@@ -950,10 +1075,10 @@ nodes:
     type: checkpoint
     module: proof
     requires: [report]
-    why: P3 · D4 — Telling the whole story, from key press to sound leaving the DAC, is what makes this project count in interviews.
+    why: From a finger on a key to a note in the air. Tell that story well and this project counts in any interview.
     tasks:
       - id: explain
-        text: Without notes, explain in 10 minutes what happens from a key press to sound, naming every interrupt and task
+        text: "From memory, in 10 minutes: everything that happens between a key press and the sound"
         kind: reflect
         minutes: 20
       - id: questions
@@ -965,18 +1090,19 @@ nodes:
     title: When the CPU reorders your writes
     module: beyond
     requires: [race-conditions]
-    why: "P2 · D4 · Touched lightly (one ISB when starting the first task) — CPUs and compilers may reorder memory accesses; barriers are the basis of lock-free code. Under the hood: DMB, DSB, ISB."
+    why: Chips and compilers sometimes do your writes in another order than you wrote them. Usually fine, until someone else is watching. You've already used one cure for it.
     tasks:
       - id: before
         text: "Before reading: one side writes data, then sets a ready flag; the other waits for the flag. How could it still read old data?"
         kind: exercise
         minutes: 5
       - id: an321
-        text: Read Arm app note AN321 'Cortex-M Programming Guide to Memory Barrier Instructions'
+        text: Arm's guide to memory barriers (AN321)
         kind: read
         minutes: 60
+        url: https://developer.arm.com/documentation/dai0321/latest
       - id: audit
-        text: List every spot in your kernel that needs a barrier and say why
+        text: List every spot in your kernel that needs a barrier, and say why
         kind: reflect
         minutes: 20
 
@@ -985,18 +1111,24 @@ nodes:
     type: project
     module: beyond
     requires: [memory-barriers, message-queue]
-    why: "P1 · D4 · Off-project — The lock-free one-producer/one-consumer queue is at the heart of trading systems and audio engines, and a favourite HFT interview topic. Under the hood: C11 atomics, acquire/release."
+    why: A queue where nobody ever waits. Trading systems and audio engines both run on it, and interviewers love it.
     tasks:
       - id: read
-        text: Read Preshing's 'An Introduction to Lock-Free Programming' and 'Acquire and Release Semantics'
+        text: An introduction to lock-free programming
         kind: read
-        minutes: 50
+        minutes: 25
+        url: https://preshing.com/20120612/an-introduction-to-lock-free-programming/
+      - id: acquire
+        text: Acquire and release, in pictures
+        kind: read
+        minutes: 25
+        url: https://preshing.com/20120913/acquire-and-release-semantics/
       - id: build
         text: Build the queue with C11 atomics and test it with two threads under ThreadSanitizer
         kind: build
         minutes: 75
       - id: check
-        text: Explain why this queue needs no compare-and-swap, and what changes between single-core and multicore
+        text: Explain why it needs no compare-and-swap, and what changes with more than one core
         kind: reflect
         minutes: 15
 
@@ -1004,41 +1136,48 @@ nodes:
     title: How caches change timing
     module: beyond
     requires: [cortex-m-programmers-model]
-    why: "P1 · D4 · Touched lightly (flash cache on/off) — Caches make the average fast and the worst case hard to predict; central to performance work and Lecture 4. Under the hood: mapping, associativity, replacement, WCET."
+    why: A small, fast memory makes your code quick on average and hard to predict at its worst. Lecture 4 is about exactly that.
     tasks:
       - id: before
         text: "Before reading: you can keep only 4 of 100 memory words close by. Invent a rule for which to keep, then a loop that defeats it"
         kind: exercise
         minutes: 5
       - id: slides
-        text: Read L4 slides 8–62 (why caches, how they're organised, effect on WCET)
+        text: Read why caches exist and what they do to timing (L4 slides 8–62)
         kind: read
         minutes: 90
       - id: trace
-        text: Simulate 12 memory accesses by hand on a direct-mapped and a 2-way cache and count the misses
+        text: "Play cache by hand: 12 memory accesses on two different designs, and count the misses"
         kind: exercise
         minutes: 30
+      - id: practice
+        text: Lund's exercises on caches and pipelines
+        kind: practice
+        minutes: 45
+        url: https://www.eit.lth.se/fileadmin/eit/courses/eitf20/Exercise_2016.pdf
+        optional: true
 
   - id: cache-coherence
     title: Many cores, one memory
     module: beyond
     requires: [caches-wcet]
-    why: "P1 · D4 · Off-project (single core here) — Whether two cores see the same memory decides performance in every low-latency system. Under the hood: SWMR invariant, MESI, false sharing."
+    why: Two cores can each hold their own copy of the same number. Keeping those copies honest costs time, often where you least expect it.
     tasks:
       - id: before
         text: "Before reading: two cores each keep a private copy of x, and one writes x. Invent a rule that stops the other from using its old copy"
         kind: exercise
         minutes: 5
       - id: slides
-        text: Read the L4 slides on cache coherence (around slide 77)
+        text: Read the lecture on many cores (L4, around slide 77)
         kind: read
         minutes: 20
       - id: mesi
-        text: Read the Wikipedia article 'MESI protocol' and trace one read/write exchange between two cores
+        text: "MESI: how cores agree; follow one read and one write"
         kind: read
         minutes: 30
+        url: https://en.wikipedia.org/wiki/MESI_protocol
       - id: bench
-        text: On your laptop, time two threads bumping neighbouring vs 64-byte-apart counters and explain the gap
+        text: On your laptop, let two threads count next to each other, then 64 bytes apart; explain the gap
         kind: exercise
         minutes: 60
       - id: explain
@@ -1056,22 +1195,22 @@ nodes:
     title: Inside the CPU pipeline
     module: beyond
     requires: [cortex-m-programmers-model]
-    why: "P1 · D4 · Off-project — How CPUs overlap instructions and guess branches: it explains both speed and why timing is hard to predict. Under the hood: hazards, forwarding, stalls, speculation."
+    why: Your chip starts the next instruction before the last one is done, and sometimes simply guesses. That's why it's fast, and why its timing is hard to predict.
     tasks:
       - id: before
         text: "Before reading: an instruction takes 5 steps. Overlap them so one finishes every cycle, then find code that breaks your scheme"
         kind: exercise
         minutes: 5
       - id: slides
-        text: Read L3 slides 70–80 (pipeline, hazards, speculative execution)
+        text: Read the lecture on pipelines (L3 slides 70–80)
         kind: read
         minutes: 25
       - id: harris
-        text: "Read Harris & Harris, Digital Design and Computer Architecture: ARM Ed., §7.5 'Pipelined Processor'"
+        text: Read Harris & Harris, Digital Design and Computer Architecture (ARM edition), §7.5
         kind: read
         minutes: 90
       - id: stalls
-        text: Count the cycles of a short instruction sequence with a load-use hazard, with and without forwarding
+        text: Count the cycles of a short piece of code that needs a value too early, with and without the shortcut
         kind: exercise
         minutes: 30
 
@@ -1080,43 +1219,51 @@ nodes:
     type: project
     module: beyond
     requires: [gdb-debugging, exception-model]
-    why: "P2 · D3 · Touched lightly (the NULL-call crash) — A crash handler that prints what went wrong turns a frozen board into a one-line diagnosis. Under the hood: HardFault handler, CFSR/HFSR decoding."
+    why: A frozen board tells you nothing. Teach it some last words, and a crash becomes a one-line diagnosis.
     tasks:
       - id: read
-        text: Read how the CPU records what caused a crash (PM0214 §2.4 'Fault handling', CFSR/HFSR/BFAR)
+        text: How the chip records what went wrong (PM0214 §2.4)
         kind: read
         minutes: 45
+        url: https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf
       - id: build
-        text: Write a crash handler that prints the crashing instruction and the decoded reason over UART
+        text: Write a crash handler that prints the guilty instruction and the reason
         kind: build
         minutes: 60
       - id: drill
         text: Cause 4 different crashes and diagnose each from the printout alone
         kind: exercise
         minutes: 30
+      - id: memfault
+        text: How to debug a HardFault
+        kind: read
+        minutes: 30
+        url: https://interrupt.memfault.com/blog/cortex-m-fault-debug
+        optional: true
 
   - id: mpu-privilege
     title: Protect tasks from each other
     type: project
     module: beyond
     requires: [checkpoint-kernel-core]
-    why: "P1 · D3 · Off-project — Real RTOSes stop a buggy task from trashing the kernel. A small version of user/kernel mode in Linux. Under the hood: unprivileged Thread mode, SVC calls, MPU stack guards."
+    why: One buggy task can wreck the whole kernel. Real systems build walls, and Linux does the same on a bigger scale.
     tasks:
       - id: samek
-        text: "Watch Samek #10 'Stack Overflow and Other Pitfalls of Functions'"
+        text: How a stack overflows (Samek, lesson 10)
         kind: watch
         minutes: 35
-        url: https://www.state-machine.com/video-course
+        url: https://www.youtube.com/watch?v=jmzvued3w3Y
       - id: read
-        text: Read how the memory protection unit and privilege levels work (PM0214 §4.2 MPU, CONTROL.nPRIV, SVC)
+        text: How the chip guards memory (PM0214 §4.2)
         kind: read
         minutes: 60
+        url: https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf
       - id: guard
-        text: Make a task's stack overflow crash cleanly instead of corrupting memory (MPU guard region per task)
+        text: Make a task's stack overflow stop cleanly instead of spilling into its neighbour
         kind: build
         minutes: 90
       - id: svc
-        text: Run tasks unprivileged and make one kernel call through SVC
+        text: Take away the tasks' special rights, and let them ask the kernel for one thing through SVC
         kind: build
         minutes: 75
 
@@ -1125,26 +1272,32 @@ nodes:
     type: project
     module: beyond
     requires: [schedulability-analysis, checkpoint-kernel-api]
-    why: "P2 · D3 · Extension — Running whichever task's deadline is closest can use the CPU fully where fixed priorities can't. Under the hood: EDF, U ≤ 1 vs the RM bound (L6 slide 35)."
+    why: Always do what's due first. It sounds obvious, and it can squeeze more out of the chip than fixed priorities can. An extension.
     tasks:
       - id: read
-        text: Read L6 slides 35–40 (Horn's EDF) and Buttazzo §4.4 'Earliest Deadline First'
+        text: Read Horn's EDF (L6 slides 35–40) and Buttazzo §4.4
         kind: read
         minutes: 50
       - id: build
-        text: Add a mode that always runs the task with the nearest deadline (sorted list or heap)
+        text: Add a mode that always runs the task with the nearest deadline
         kind: build
         minutes: 120
       - id: show
-        text: Build a task set where fixed priorities miss a deadline and EDF doesn't, and show it on the analyzer
+        text: Find tasks that miss a deadline with fixed priorities but not with this, and show it on the analyzer
         kind: exercise
         minutes: 45
+      - id: judgment-day
+        text: "Judgment Day: Buttazzo puts RM and EDF side by side"
+        kind: read
+        minutes: 60
+        url: https://iris.sssup.it/bitstream/11382/302823/1/rtsj05-rmedf.pdf
+        optional: true
 
   - id: resource-protocols
     title: Beyond priority inheritance
     module: beyond
     requires: [priority-inversion]
-    why: "P1 · D3 · Off-project — Inheritance still allows chains of blocking and even deadlock; ceiling protocols fix both. Likely exam material. Under the hood: Priority Ceiling Protocol, Stack Resource Policy."
+    why: Lending out your priority fixes one problem, but tasks can still end up waiting for each other forever. There is a neater rule, and it may well be on the exam.
     tasks:
       - id: before
         text: "Before reading: tasks A and B need locks 1 and 2 but take them in opposite order. Show how they get stuck, then invent a rule against it"
@@ -1153,38 +1306,46 @@ nodes:
       - label: Learn the protocols
         anyOf:
           - id: buttazzo
-            text: Read Buttazzo Ch. 7 on the Priority Ceiling Protocol and the Stack Resource Policy
+            text: Read Buttazzo chapter 7 on priority ceilings and the stack resource policy
             kind: read
             minutes: 75
           - id: paper
-            text: Read the Priority Ceiling part of Sha, Rajkumar, Lehoczky (1990), 'Priority Inheritance Protocols'
+            text: The original 1990 paper, the priority ceiling part
             kind: read
             minutes: 60
+            url: https://www.math.unipd.it/~tullio/RTS/2009/SRL-1990.pdf
       - id: example
-        text: For 3 tasks and 2 locks, compare worst-case blocking under inheritance vs ceiling and show the deadlock case
+        text: For 3 tasks and 2 locks, compare the worst wait under both rules, and show the case where one gets stuck
         kind: exercise
         minutes: 40
+      - id: worked
+        text: "TU Dortmund's slides: blocking worked out for four tasks"
+        kind: read
+        minutes: 20
+        url: https://ls12-www.cs.tu-dortmund.de/daes/media/documents/teaching/courses/rts/Resource.pdf
+        optional: true
 
   - id: linux-vs-rtos
     title: How Linux does it
     module: beyond
     requires: [checkpoint-kernel-api]
-    why: "P1 · D4 · Off-project — Comparing your switch with Linux's connects TickTone to the OS knowledge interviewers expect. Under the hood: PREEMPT_RT, virtual memory, kernel stacks, syscalls."
+    why: You've built a small one, so now look at how the big one does it. Interviewers like people who can compare the two.
     tasks:
       - id: before
         text: "Before reading: list what your task switch would have to add if tasks were untrusted programs, each with its own memory"
         kind: exercise
         minutes: 5
       - id: slides
-        text: Read the real-time Linux links on L3 slide 11
+        text: Follow the real-time Linux links on L3 slide 11
         kind: read
         minutes: 30
       - id: kernel
-        text: Find and read the Linux kernel docs on PREEMPT_RT (docs.kernel.org)
+        text: How Linux becomes real-time
         kind: read
         minutes: 45
+        url: https://docs.kernel.org/core-api/real-time/theory.html
       - id: compare
-        text: Write half a page on what Linux's task switch does that yours doesn't, and what it costs
+        text: Write half a page on what Linux's task switch does that yours doesn't, and what that costs
         kind: reflect
         minutes: 30
 
@@ -1193,14 +1354,14 @@ nodes:
     type: project
     module: beyond
     requires: [oscillators-laptop]
-    why: "P1 · D3 · Off-project (the synth uses floats) — Fixed point is how DSP runs on FPGAs and simpler chips, so it matters for your hardware plans. Under the hood: Q15/Q31, saturation, SSAT/SMULL."
+    why: Many chips can't do floats at all, only whole numbers, and still make music. Handy for your hardware plans.
     tasks:
       - id: read
-        text: Read Smith, DSP Guide, Ch. 4 'DSP Software' on fixed vs floating point
+        text: Whole numbers or floats? The DSP guide, chapter 4
         kind: read
         minutes: 40
         url: https://www.dspguide.com/ch4.htm
       - id: build
-        text: Port your oscillator to fixed point and compare speed and sound with the float version
+        text: Rebuild your oscillator without floats, and compare speed and sound
         kind: build
         minutes: 90

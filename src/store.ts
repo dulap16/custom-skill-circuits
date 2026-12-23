@@ -25,12 +25,24 @@ const scheduleText = Object.values(scheduleFiles)[0];
 const bookFiles = import.meta.glob('../books.yaml', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const booksText = Object.values(bookFiles)[0];
 
+const HIDDEN_KEY = 'skill-circuits:hidden-missing-books';
+const loadHidden = (): string[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]');
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+};
+
 interface State {
   courses: LoadedCourse[];
   availability: Availability;
   books: Book[];
   /** PDFs present in books/: book id -> size in bytes. */
   pdfs: Record<string, number>;
+  /** Books the owner doesn't want the home page to ask a PDF for (in this browser). */
+  hiddenBooks: string[];
   progress: AllProgress;
   /** Set while progress can't be written to progress.json (kept in the browser meanwhile). */
   progressError: string | null;
@@ -41,6 +53,7 @@ let state: State = {
   availability: scheduleText ? parseSchedule(scheduleText).availability : DEFAULT_AVAILABILITY,
   books: booksText ? parseBooks(booksText).books : [],
   pdfs: {},
+  hiddenBooks: loadHidden(),
   // The browser's copy until loadProgress() has read progress.json.
   progress: loadLocal(),
   progressError: null,
@@ -204,6 +217,12 @@ export async function loadPdfs() {
   } catch {
     /* no PDFs to open; tasks fall back to their web links */
   }
+}
+
+export function hideMissingBook(id: string) {
+  const hiddenBooks = [...new Set([...loadHidden(), id])];
+  localStorage.setItem(HIDDEN_KEY, JSON.stringify(hiddenBooks));
+  set({ hiddenBooks });
 }
 
 /** After books.yaml was saved together with something else. */

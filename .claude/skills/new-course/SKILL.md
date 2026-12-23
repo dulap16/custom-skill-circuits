@@ -22,7 +22,8 @@ The owner describes what they want to learn: $ARGUMENTS
 6. Write `courses/<id>.yaml` following the style guide exactly.
    Every task that uses a book gets `book` and `sections`. Look up each new book (title,
    author, edition, table of contents, legal free PDF) and add it to `books.yaml`; see
-   "Books" in the style guide.
+   "Books" in the style guide. For one without a free PDF, tell the owner: the app's home
+   page now asks for theirs.
 7. Run `npm run validate` and fix all errors and warnings.
 8. Reply with: the number of nodes and modules, the start nodes, total estimated
    hours (required and optional), and anything you were unsure about (e.g. a resource you couldn't verify).

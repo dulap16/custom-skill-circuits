@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { canEdit } from './api';
 import { allBooks, tasksOfBook, type Book } from './books';
 import { BookForm } from './BookPage';
+import { MissingBooks } from './MissingBooks';
 import { taskKey } from './model';
 import { useStore, validCourses } from './store';
 
@@ -20,7 +21,7 @@ function BookCard({ book, i }: { book: Book; i: number }) {
       <div className="muted small">
         {tasks.length ? `${done}/${tasks.length} tasks done · ${courses.join(', ')}` : 'No tasks use it yet'}
       </div>
-      {canEdit && <div className={`small pdf-state ${book.id in store.pdfs ? 'has' : ''}`}>{book.id in store.pdfs ? 'PDF added' : 'No PDF yet'}</div>}
+      {canEdit && <div className={`small pdf-state ${book.id in store.pdfs ? 'has' : ''}`}>{book.id in store.pdfs ? 'PDF added' : book.pdf ? 'Free PDF, not downloaded yet' : 'No PDF yet'}</div>}
     </a>
   );
 }
@@ -46,6 +47,7 @@ export function BooksPage() {
           onSaved={(b) => (location.hash = `#/books/${b.id}`)}
         />
       )}
+      <MissingBooks />
       {books.length === 0 && <p className="muted">No books yet.</p>}
       <div className="course-grid">
         {books.map((b, i) => (

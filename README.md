@@ -41,7 +41,8 @@ Dock to keep it handy). `npm run dev` still works too.
 - **Books** (home page → Books): every book your courses use. Open one to see its tasks chapter by
   chapter, and which chapters no task needs. Drop its PDF on the page and tasks open it at the right
   section, in a reader with the contents, search and that chapter's tasks beside it. Free books have
-  a download button. PDFs stay in `books/` on this computer and are never committed, so back them
+  a download button. If a book has no free PDF, the home page, the Books page and Import course
+  ask you for it, with a button to add it (or hide the reminder). PDFs stay in `books/` on this computer and are never committed, so back them
   up yourself. In a course's Edit mode, **+ book** under a task links it to a chapter, and a task like
   "Read Buttazzo §4.5" links itself while you type.
 - **Progress** (checked tasks) is saved in `progress.json` in this folder, so it's the same in

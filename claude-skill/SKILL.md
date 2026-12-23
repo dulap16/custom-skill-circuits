@@ -68,7 +68,7 @@ and a node unlocks once every node it `requires` is complete.
    hours (required and optional separately), and how to add it: *Skill Circuits home page → Import course → drop the
    file in (or paste the text) → Import.* Mention anything you couldn't verify,
    such as a book you couldn't look up or a link you couldn't open, and name any new book
-   without a free PDF, so they can add theirs on its page under Books.
+   without a legal free PDF: the app will ask them for theirs when they import the course.
 
 ## Changing an existing course
 

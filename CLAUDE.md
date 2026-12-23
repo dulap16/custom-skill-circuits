@@ -22,6 +22,7 @@ tasks can be optional extras, which never lock or count.
 - `scripts/devApi.ts`: dev-server endpoint the app uses to save those YAML files.
 - `src/bookLinks.ts`: recognises books in task texts (Edit mode, import, validators) and
   merges the books an imported course brings.
+- `src/MissingBooks.tsx`: asks the owner for PDFs that tasks need and nobody offers for free.
 - `src/books.ts` (format, section lookup), `src/BooksPage.tsx`, `src/BookPage.tsx`,
   `src/ReaderPage.tsx` + `src/pdf.ts` (pdf.js, loaded only when needed),
   `scripts/booksApi.ts` (stores and downloads PDFs): books.

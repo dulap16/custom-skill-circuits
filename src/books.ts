@@ -1,7 +1,7 @@
 // Books shared by every course: books.yaml lists them, tasks point at them with
 // `book` and `sections`. The PDFs themselves live in books/<id>.pdf, outside git.
 import { Document, YAMLMap, YAMLSeq, parse as parseYaml } from 'yaml';
-import { ID_RE, SECTION_RE, isGroup, type AnyOfGroup, type Course, type CourseNode, type Issue, type Task } from './model.ts';
+import { ID_RE, SECTION_RE, isGroup, itemDone, type AnyOfGroup, type Course, type CourseNode, type Issue, type Progress, type Task } from './model.ts';
 
 export interface Book {
   id: string;
@@ -134,6 +134,24 @@ export function byChapter(tasks: BookTask[]): ChapterTasks[] {
     .sort(([a], [b]) => (a === null ? 1 : b === null ? -1 : compareSections(a, b)))
     .map(([chapter, list]) => ({ chapter, tasks: [...list].sort((a, b) => compareSections(first(a, chapter), first(b, chapter))) }));
 }
+
+export interface MissingPdf {
+  book: Book;
+  /** Unfinished tasks that open nothing until the PDF is there */
+  tasks: BookTask[];
+}
+
+/** Books without a PDF that unfinished tasks need: tasks with a web link can do without. */
+export const missingPdfs = (books: Book[], courses: Course[], pdfs: Record<string, number>, progress: Record<string, Progress>): MissingPdf[] =>
+  allBooks(books, courses)
+    .filter((b) => !(b.id in pdfs))
+    .map((book) => ({
+      book,
+      tasks: tasksOfBook(courses, book.id).filter(
+        ({ course, node, task, group }) => !task.url && !itemDone(node, group ?? task, progress[course.id] ?? {}),
+      ),
+    }))
+    .filter((m) => m.tasks.length > 0);
 
 /** Every book: those in books.yaml, then ids that tasks use but nobody described yet. */
 export function allBooks(books: Book[], courses: Course[]): Book[] {
